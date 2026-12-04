@@ -72,6 +72,45 @@
   const stage = dialog.querySelector('.lyric-intro-stage');
   const starts = [0, 3100, 6400];
   const duration = 10000;
+  const segmenter = typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(document.documentElement.lang, { granularity: 'word' })
+    : null;
+  const openingMark = /[（(「『【〔〈《“‘]$/u;
+  const closingMark = /^[，。、：；！？）)」』】〕〉》”’…,.!?;:]/u;
+
+  function setLyricLine(phrase, line) {
+    if (!segmenter || !/\p{Script=Han}/u.test(line)) {
+      phrase.textContent = line;
+      return;
+    }
+    const words = Array.from(segmenter.segment(line), part => part.segment);
+    phrase.classList.add('lyric-intro-word-wrap');
+    phrase.append(words[0]);
+    for (let index = 1; index < words.length; index++) {
+      if (!openingMark.test(words[index - 1]) && !closingMark.test(words[index])) {
+        phrase.append(document.createElement('wbr'));
+      }
+      phrase.append(words[index]);
+    }
+  }
+
+  function addMarquee() {
+    const background = document.createElement('div');
+    background.className = 'lyric-intro-marquee';
+    background.setAttribute('aria-hidden', 'true');
+    const excerpts = songs.flatMap(song => song.lines);
+    for (let row = 0; row < 4; row++) {
+      const track = document.createElement('div');
+      track.className = 'lyric-intro-marquee-track';
+      const words = document.createElement('span');
+      words.className = 'lyric-intro-marquee-text';
+      const sequence = Array.from({ length: 12 }, (_, index) => excerpts[(index + row) % excerpts.length]);
+      words.textContent = sequence.join('　·　') + '　·　';
+      track.append(words, words.cloneNode(true));
+      background.append(track);
+    }
+    stage.append(background);
+  }
 
   function showScene(index) {
     const song = songs[index];
@@ -89,6 +128,7 @@
 
     const quote = document.createElement('blockquote');
     quote.className = 'lyric-intro-quote';
+    quote.setAttribute('data-no-convert', '');
     const longest = Math.max(...song.lines.map(line => Array.from(line).length));
     if (index === 1 && longest <= 24 && song.lines.every(line => (line.match(han) || []).length >= line.length * .6)) {
       quote.classList.add('lyric-intro-vertical');
@@ -97,13 +137,14 @@
     for (const line of song.lines) {
       const phrase = document.createElement('span');
       const units = Array.from(line).reduce((sum, glyph) => sum + (/[\u0020-\u007e]/u.test(glyph) ? .52 : 1), 0);
-      phrase.style.setProperty('--line-size', `${120 / Math.max(10, units)}cqw`);
-      phrase.textContent = line;
+      phrase.style.setProperty('--line-size', `${81 / Math.max(10, units)}cqw`);
+      setLyricLine(phrase, window.PhilemonLanguage?.text(line) ?? line);
       quote.append(phrase);
     }
 
     scene.append(quote, credit);
-    stage.replaceChildren(scene);
+    stage.querySelector('.lyric-intro-scene')?.remove();
+    stage.append(scene);
   }
 
   let timers = [];
@@ -125,6 +166,7 @@
     finish();
   });
   dialog.addEventListener('close', finish, { once: true });
+  addMarquee();
   showScene(0);
   dialog.showModal();
   document.documentElement.classList.add('lyric-intro-playing');

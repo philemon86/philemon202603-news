@@ -56,6 +56,7 @@ html[lang="zh-Hans"] #lyricIntro {
   letter-spacing: .12em;
   white-space: nowrap;
 }
+#lyricIntroTitle:focus {outline: none}
 .lyric-intro-stage {
   position: relative;
   container-type: size;
@@ -76,6 +77,47 @@ html[lang="zh-Hans"] #lyricIntro {
   transform: translateX(-4%);
   animation: lyric-intro-rails 10s ease-out both;
 }
+.lyric-intro-marquee {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+}
+.lyric-intro-marquee-track {
+  position: absolute;
+  display: flex;
+  width: max-content;
+  top: 19%;
+  color: #e8d5b6;
+  opacity: .18;
+  font: 400 clamp(.75rem, 2.7cqw, 1.3rem)/1.4 var(--intro-serif);
+  white-space: nowrap;
+  animation: lyric-intro-marquee 54s -9s linear infinite;
+}
+.lyric-intro-marquee-track:nth-child(2) {
+  top: 36%;
+  opacity: .11;
+  font-size: clamp(.74rem, 2.1cqw, 1.1rem);
+  animation-duration: 66s;
+  animation-delay: -22s;
+  animation-direction: reverse;
+}
+.lyric-intro-marquee-track:nth-child(3) {
+  top: 62%;
+  opacity: .1;
+  font-size: clamp(.8rem, 3.4cqw, 1.6rem);
+  animation-duration: 73s;
+  animation-delay: -46s;
+}
+.lyric-intro-marquee-track:nth-child(4) {
+  top: 79%;
+  opacity: .16;
+  animation-duration: 61s;
+  animation-delay: -18s;
+  animation-direction: reverse;
+}
+.lyric-intro-marquee-text {min-width: 105cqw}
 .lyric-intro-scene {
   position: absolute;
   inset: 0;
@@ -126,17 +168,19 @@ html[lang="zh-Hans"] #lyricIntro {
   place-self: center start;
   display: grid;
   gap: clamp(10px, 2.5cqh, 28px);
-  max-width: 93%;
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
   font-family: var(--intro-serif);
   font-weight: 650;
   line-height: 1.4;
-  overflow-wrap: anywhere;
 }
 .lyric-intro-quote > span {
+  text-wrap: balance;
   font-size: clamp(min(1.5rem, 10cqh), min(var(--line-size), 12cqh), 7.2rem);
   animation: lyric-intro-line .82s cubic-bezier(.17,.85,.32,1) both;
 }
+.lyric-intro-word-wrap {word-break: keep-all}
 .lyric-intro-quote > span + span {
   color: #ffd4ae;
   font-size: clamp(min(1.22rem, 9cqh), min(var(--line-size) * .75, 9cqh), 4.5rem);
@@ -153,6 +197,7 @@ html[lang="zh-Hans"] #lyricIntro {
   .lyric-intro-vertical > span {
     writing-mode: vertical-rl;
     direction: ltr;
+    white-space: nowrap;
     font-size: clamp(.96rem, var(--vertical-size), 4.9rem);
     letter-spacing: .04em;
   }
@@ -182,8 +227,6 @@ html[lang="zh-Hans"] #lyricIntro {
 @container (max-height: 180px) {
   .lyric-intro-quote {gap: 5px; line-height: 1.25}
 }
-}
-.lyric-intro-actions {align-items: center}
 .lyric-intro-timer {
   flex: 1;
   height: 1px;
@@ -198,14 +241,18 @@ html[lang="zh-Hans"] #lyricIntro {
   animation: lyric-intro-progress 10s linear both;
 }
 .lyric-intro-skip {
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 5px 11px;
-  border: 1px solid #f7ecd78c;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   color: #f7ecd7;
-  font-size: .85rem;
+  font: 400 1.3rem/1 system-ui, sans-serif;
 }
-.lyric-intro-skip:hover {background: #f7ecd7; color: #191812}
+.lyric-intro-skip:hover {background: #f7ecd715}
 
 @keyframes lyric-intro-exit {
   0%, 93% {opacity: 1}
@@ -234,6 +281,9 @@ html[lang="zh-Hans"] #lyricIntro {
 @keyframes lyric-intro-rule {
   from {transform: scaleY(0)}
   to {transform: scaleY(1)}
+}
+@keyframes lyric-intro-marquee {
+  to {transform: translateX(-50%)}
 }
 
 @media (max-width: 550px) and (orientation: portrait) {
