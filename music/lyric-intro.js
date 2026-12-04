@@ -9,37 +9,54 @@
   const seenLyrics = new Set();
   const library = [];
   const han = /\p{Script=Han}/gu;
-  const heading = /^(?:[【〔\[].+[】〕\]]|[（(](?:副歌|主歌|尾奏|反覆|合唱|間奏|第[一二三四五六\d]+節|Verse|Chorus)[^）)]*[）)]|(?:Verse|Chorus|Refrain|Bridge)\s*\d*[:：]?)$/iu;
+  const heading = /^(?:[【〔\[].+[】〕\]]|[（(](?:副歌|主歌|尾奏|反覆|合唱|間奏|旁白|單譜版|輕快版|第[一二三四五六\d]+節|Verse|Chorus)[^）)]*[）)]|(?:原文|中文|英文)[（(]依譜面[）)]|(?:Verse|Chorus|Refrain|Bridge)\s*\d*[:：]?)$/iu;
+  const complete = /[。！？.!?]["”’」』）)]*$/u;
+  const unfinished = /[，、；：,;:]$/u;
+  const textUnits = line => Array.from(line).reduce((sum, glyph) => sum + (/[\u0020-\u007e]/u.test(glyph) ? .52 : 1), 0);
 
   function excerpt(text, title) {
     const titleKey = title.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
     const lines = text.split(/\r?\n/).flatMap(line => {
-      const words = line.trim().replace(/^(?:[【〔\[][^】〕\]]+[】〕\]]\s*|\d+[.、]\s*)/u, '');
-      if (!words || heading.test(line.trim()) || !/\p{L}/u.test(words)) return [''];
-      return words.split(/(?<=[。！？])\s*(?![」』）”])/u);
+      const trimmed = line.trim();
+      if (!trimmed) return [null];
+      const words = trimmed.replace(/^(?:[【〔\[][^】〕\]]+[】〕\]]\s*|\d+[.、]\s*)/u, '');
+      if (heading.test(trimmed) || !/\p{L}/u.test(words)) return [false];
+      return words.split(/(?<=[。！？])\s*(?![」』）”])/u).map(phrase => ({
+        phrase,
+        chinese: (phrase.match(han) || []).length > phrase.length / 2,
+        units: textUnits(phrase),
+        mentionsTitle: titleKey.length > 1 && phrase.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase().includes(titleKey)
+      }));
     });
     let best = [];
     let bestScore = -Infinity;
-    for (const [index, line] of lines.entries()) {
-      if (!line) continue;
-      const following = lines[index + 1];
-      const length = Array.from(line).length;
-      const chinese = (line.match(han) || []).length > length / 2;
-      const target = chinese ? 15 : 44;
-      const key = line.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
-      const complete = /[。！？.!?]["”’」』）)]*$/u.test(line);
-      const hasTitle = titleKey.length > 1 && key.includes(titleKey);
-      const unfinished = /[，、；：,;:]$/u.test(line);
-      const score = -Math.abs(length - target) / target + Number(complete) * .43
-        - Number(unfinished) * .45
-        + Number(hasTitle && length >= target * .55) * .55 - index * .015;
-      if (score <= bestScore) continue;
-      best = [line];
-      bestScore = score;
-      const nextLength = following ? Array.from(following).length : 0;
-      const sameScript = following && ((following.match(han) || []).length > nextLength / 2) === chinese;
-      if (sameScript && following !== line && !/[，、；：,;:]$/u.test(following) && nextLength >= target * .35
-        && length + nextLength <= target * 2.45) best.push(following);
+    for (const [start, first] of lines.entries()) {
+      if (!first) continue;
+      const passage = [];
+      let units = 0;
+      let stanzaBreaks = 0;
+      let repeated = 0;
+      let mentionsTitle = false;
+      for (let index = start; index < lines.length && passage.length < 4; index++) {
+        const line = lines[index];
+        if (line === null) {
+          stanzaBreaks++;
+          continue;
+        }
+        if (!line || line.chinese !== first.chinese || (passage.length && units + line.units > 96)) break;
+        units += line.units;
+        mentionsTitle ||= line.mentionsTitle;
+        if (passage.includes(line.phrase)) repeated++;
+        passage.push(line.phrase);
+        const score = Math.min(passage.length, 3) * 2 + Number(passage.length === 4) * .9
+          + Number(complete.test(line.phrase)) * .45 + Number(mentionsTitle) * .4
+          - Number(unfinished.test(line.phrase)) * .65 - stanzaBreaks * .85 - repeated * .45
+          - Math.max(0, units - 64) * .02 - start * .012;
+        if (score > bestScore) {
+          best = passage.slice();
+          bestScore = score;
+        }
+      }
     }
     return best;
   }
@@ -70,8 +87,9 @@
   } catch {}
 
   const stage = dialog.querySelector('.lyric-intro-stage');
-  const starts = [0, 3100, 6400];
-  const duration = 10000;
+  const starts = [0, 3900, 7900];
+  const duration = 12000;
+  dialog.style.setProperty('--intro-duration', `${duration}ms`);
   const segmenter = typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter(document.documentElement.lang, { granularity: 'word' })
     : null;
@@ -83,11 +101,23 @@
       phrase.textContent = line;
       return;
     }
-    const words = Array.from(segmenter.segment(line), part => part.segment);
+    const clauses = line.split(/(?<=[，；：])(?![，；：」』）”])/u);
+    const clauseLimit = phrase.parentElement?.firstElementChild === phrase ? 10 : 12;
+    const words = clauses.flatMap(clause => {
+      if (clauses.length > 1 && textUnits(clause) <= clauseLimit) {
+        const group = document.createElement('span');
+        group.className = 'lyric-intro-clause';
+        group.textContent = clause;
+        return [group];
+      }
+      return Array.from(segmenter.segment(clause), part => part.segment);
+    });
     phrase.classList.add('lyric-intro-word-wrap');
     phrase.append(words[0]);
     for (let index = 1; index < words.length; index++) {
-      if (!openingMark.test(words[index - 1]) && !closingMark.test(words[index])) {
+      const before = words[index - 1].textContent ?? words[index - 1];
+      const after = words[index].textContent ?? words[index];
+      if (!openingMark.test(before) && !closingMark.test(after)) {
         phrase.append(document.createElement('wbr'));
       }
       phrase.append(words[index]);
@@ -132,14 +162,13 @@
     const longest = Math.max(...song.lines.map(line => Array.from(line).length));
     if (index === 1 && longest <= 24 && song.lines.every(line => (line.match(han) || []).length >= line.length * .6)) {
       quote.classList.add('lyric-intro-vertical');
-      quote.style.setProperty('--vertical-size', `${64 / longest}cqh`);
+      quote.style.setProperty('--vertical-size', `min(${64 / longest}cqh, ${46 / song.lines.length}cqw)`);
     }
     for (const line of song.lines) {
       const phrase = document.createElement('span');
-      const units = Array.from(line).reduce((sum, glyph) => sum + (/[\u0020-\u007e]/u.test(glyph) ? .52 : 1), 0);
-      phrase.style.setProperty('--line-size', `${81 / Math.max(10, units)}cqw`);
-      setLyricLine(phrase, window.PhilemonLanguage?.text(line) ?? line);
+      phrase.style.setProperty('--line-size', `${81 / Math.max(10, textUnits(line))}cqw`);
       quote.append(phrase);
+      setLyricLine(phrase, window.PhilemonLanguage?.text(line) ?? line);
     }
 
     scene.append(quote, credit);

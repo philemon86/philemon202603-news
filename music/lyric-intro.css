@@ -23,7 +23,7 @@ html[lang="zh-Hans"] #lyricIntro {
   --intro-serif: "Philemon Noto Serif SC", "Songti SC", SimSun, "Philemon Serif TC", serif;
 }
 #lyricIntro::backdrop {background: transparent; backdrop-filter: none}
-#lyricIntro[open] {animation: lyric-intro-exit 10s linear both}
+#lyricIntro[open] {animation: lyric-intro-exit var(--intro-duration) linear both}
 .lyric-intro-frame {
   position: relative;
   display: grid;
@@ -75,7 +75,7 @@ html[lang="zh-Hans"] #lyricIntro {
   inset: 10% 6%;
   border-inline: 1px solid #ffd4ae25;
   transform: translateX(-4%);
-  animation: lyric-intro-rails 10s ease-out both;
+  animation: lyric-intro-rails var(--intro-duration) ease-out both;
 }
 .lyric-intro-marquee {
   position: absolute;
@@ -167,31 +167,35 @@ html[lang="zh-Hans"] #lyricIntro {
 .lyric-intro-quote {
   place-self: center start;
   display: grid;
-  gap: clamp(10px, 2.5cqh, 28px);
+  gap: clamp(7px, 1.5cqh, 18px);
   min-width: 0;
   max-width: 100%;
   margin: 0;
   font-family: var(--intro-serif);
   font-weight: 650;
-  line-height: 1.4;
+  line-height: 1.36;
 }
 .lyric-intro-quote > span {
   text-wrap: balance;
-  font-size: clamp(min(1.5rem, 10cqh), min(var(--line-size), 12cqh), 7.2rem);
-  animation: lyric-intro-line .82s cubic-bezier(.17,.85,.32,1) both;
+  font-size: clamp(min(1.45rem, 7cqh), min(var(--line-size), 10cqh), 6.6rem);
+  animation: lyric-intro-line .7s cubic-bezier(.17,.85,.32,1) both;
 }
 .lyric-intro-word-wrap {word-break: keep-all}
+.lyric-intro-clause {white-space: nowrap}
 .lyric-intro-quote > span + span {
-  color: #ffd4ae;
-  font-size: clamp(min(1.22rem, 9cqh), min(var(--line-size) * .75, 9cqh), 4.5rem);
-  animation-delay: .19s;
+  color: #f5e1c9;
+  font-size: clamp(min(1.18rem, 6cqh), min(var(--line-size) * .79, 7.7cqh), 4.2rem);
+  animation-delay: .12s;
 }
+.lyric-intro-quote > span:nth-child(3) {animation-delay: .21s}
+.lyric-intro-quote > span:nth-child(4) {animation-delay: .29s}
+.lyric-intro-quote > span:not(:first-child):last-child {color: #ffd4ae}
 [data-scene="2"] .lyric-intro-quote {place-self: center; text-align: center}
 @container (min-height: 301px) {
   .lyric-intro-quote.lyric-intro-vertical {
     grid-auto-flow: column;
     align-items: center;
-    gap: clamp(15px, 4cqw, 42px);
+    gap: clamp(8px, 2.3cqw, 30px);
     direction: rtl;
   }
   .lyric-intro-vertical > span {
@@ -202,7 +206,7 @@ html[lang="zh-Hans"] #lyricIntro {
     letter-spacing: .04em;
   }
   .lyric-intro-vertical > span + span {
-    font-size: clamp(.88rem, var(--vertical-size) * .76, 3.8rem);
+    font-size: clamp(.88rem, var(--vertical-size) * .81, 3.8rem);
   }
 }
 [data-scene="3"] .lyric-intro-quote {place-self: center end; padding-right: 5%; text-align: right}
@@ -238,7 +242,7 @@ html[lang="zh-Hans"] #lyricIntro {
   height: 2px;
   background: #ff7853;
   transform-origin: left;
-  animation: lyric-intro-progress 10s linear both;
+  animation: lyric-intro-progress var(--intro-duration) linear both;
 }
 .lyric-intro-skip {
   flex: 0 0 44px;
