@@ -17,126 +17,279 @@ html[lang="zh-Hans"] .title{line-height:1.65;font-synthesis:none}
 .lyric-badge{margin-left:7px;padding:2px 5px;border-radius:4px;color:#3e6f62;background:#e9f1ed;font-size:10px}
 .external-listen{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;background:#e9f1ed;color:#244638;text-decoration:none}
 
+@font-face {
+  font-family: "Philemon Serif TC";
+  src: url("./fonts/noto-serif-tc-lyrics.woff2") format("woff2");
+  font-weight: 400 650;
+  font-style: normal;
+  font-display: swap;
+}
+
+.lyric-directory {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 17px;
+  margin-top: 16px;
+  padding: 2px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+.lyric-directory h3 {
+  margin: 0;
+  line-height: 36px;
+  font-size: .82rem;
+  color: #44625c;
+}
+.topic-links {display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px}
+.lyric-topic {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .35rem;
+  min-height: 36px;
+  align-content: center;
+  padding: 8px 2px 6px;
+  color: #355953;
+  font-size: .85rem;
+  text-decoration: underline 1px transparent;
+  text-underline-offset: .3em;
+}
+.lyric-topic small {color: #647771; font: .67rem/1.2 Georgia, serif}
+.lyric-topic:hover, .lyric-topic[aria-pressed="true"] {text-decoration-color: #a17644}
+.lyric-topic[aria-pressed="true"] {font-weight: 600; color: #24463e}
+#toggleTopics {
+  min-height: 36px;
+  padding: 6px 0 6px 8px;
+  color: #435c6a;
+  font-size: .8rem;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+#moreTopics {
+  grid-column: 2 / -1;
+  max-height: min(240px, 42vh);
+  overflow-y: auto;
+  margin-top: 5px;
+  padding: 4px 8px 5px 0;
+  border-top: 1px solid var(--line);
+}
+
 #details {
-  --detail-gutter: clamp(16px, 4.3vw, 32px);
-  width: min(640px, calc(100% - 24px));
-  max-height: calc(100dvh - 36px);
+  --detail-gutter: clamp(19px, 4.7vw, 49px);
+  --reading-paper: #faf7f0;
+  --reading-ink: #233832;
+  --reading-rule: #d9c9ae;
+  --reading-accent: #87633d;
+  --lyric-serif: "Philemon Serif TC", "Noto Serif TC", "Songti TC", PMingLiU, Georgia, serif;
+  width: min(896px, calc(100% - 30px));
+  max-height: calc(100dvh - 42px);
   padding: 0;
   overflow: hidden;
+  border: 0;
+  border-radius: 9px;
+  background: var(--reading-paper);
+  color: var(--reading-ink);
+  box-shadow: 0 24px 78px #162e36a8;
 }
-#details[open] {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+html[lang="zh-Hans"] #details {
+  --lyric-serif: "Philemon Noto Serif SC", "Songti SC", SimSun, "Philemon Serif TC", serif;
 }
+#details[open] {display: grid; grid-template-rows: auto auto minmax(0, 1fr)}
 #details .detail-heading {
-  position: static;
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   height: auto;
+  max-width: none;
   margin: 0;
-  padding: 20px var(--detail-gutter) 12px;
+  padding: 26px var(--detail-gutter) 24px;
+  overflow: hidden;
   border: 0;
+  border-bottom: 3px solid #ad8a56;
+  background: radial-gradient(ellipse at 100% 0%, #466057, #213c39 62%);
+  color: #fff9ec;
 }
+.detail-heading::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 46%;
+  height: 100%;
+  right: 0;
+  top: 12%;
+  transform: skewY(-11deg);
+  background: repeating-linear-gradient(to bottom, transparent 0 12px, #e5ca8d25 12px 13px);
+  mask-image: linear-gradient(to right, transparent, #000b);
+  pointer-events: none;
+}
+.detail-heading > div {min-width: 0}
 #detailCode {
-  display: block;
-  color: #586d7b;
-  font: 600 .72rem/1.2 Arial, sans-serif;
-  letter-spacing: .07em;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #edcd96;
+  font: .78rem/1.1 Georgia, serif;
+  letter-spacing: .14em;
 }
+#detailCode::before {content: ""; width: 22px; border-top: 1px solid currentColor}
 #detailHeading {
-  margin: 5px 0 0;
-  font-size: clamp(1.25rem, 3.6vw, 1.75rem);
-  line-height: 1.45;
+  margin: 10px 0 6px;
+  font-family: var(--lyric-serif);
+  font-size: clamp(1.85rem, 4.9vw, 2.95rem);
+  font-weight: 650;
+  line-height: 1.28;
+  letter-spacing: .055em;
+  overflow-wrap: anywhere;
+}
+#detailByline {
+  margin: 9px 0 0;
+  color: #e5e4d9;
+  font-size: .79rem;
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
 #details .close {
-  position: static;
+  position: relative;
+  inset: auto;
   flex: 0 0 42px;
   width: 42px;
   height: 42px;
-  border-radius: 50%;
-  background: #f0f4f6;
-  color: #355267;
+  border: 1px solid #dcddc580;
+  border-radius: 4px;
+  color: #fff9ec;
 }
+#details .close:hover {background: #fff9ec20}
 #details .detail-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  gap: clamp(12px, 4vw, 24px);
   margin: 0;
-  padding: 0 var(--detail-gutter) 14px;
-  border-bottom: 1px solid var(--line);
+  padding: 8px var(--detail-gutter);
+  border-bottom: 1px solid var(--reading-rule);
+  background: #f4eee2;
 }
 #details .detail-actions > * {
-  display: grid;
-  min-height: 44px;
-  place-items: center;
-  padding: 7px 4px;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 7px 0;
+  border: 0;
+  text-align: left;
 }
-#details .detail-actions button {background: #e8f1ef; color: #174b3f; border-color: #d3e4df}
-#details .detail-actions span {color: #5c6d78}
+#details .detail-actions button {color: #28554a; font-weight: 600}
+#details .detail-actions a {
+  background: transparent;
+  color: #694e35;
+  text-decoration: underline;
+  text-underline-offset: .3em;
+}
+#details .detail-actions span {color: #607068}
 #detailContent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 22%);
+  align-items: start;
+  gap: clamp(24px, 5vw, 49px);
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--detail-gutter) 22px;
+  padding: 28px var(--detail-gutter) 50px;
 }
-.score-information {
-  margin-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-}
-.score-information summary {
-  min-height: 44px;
-  padding: 12px 0;
-  color: #486174;
-  cursor: pointer;
-  font-size: .875rem;
-}
-.score-information dl {margin: 2px 0 12px}
-.song-lyrics {
-  padding: clamp(13px, 3.5vw, 24px);
-  background: #fbfaf6;
-  border: 1px solid #ece6d9;
-  border-radius: 10px;
-}
+#detailContent:focus-visible {outline-offset: -4px}
+.song-lyrics {min-width: 0}
 .song-lyrics h3 {
-  margin: 0 0 .75rem;
-  font-size: .93rem;
-  line-height: 1.4;
-  color: #445b64;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  color: var(--reading-accent);
+  font-size: .9rem;
+  letter-spacing: .19em;
+}
+.song-lyrics h3::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--reading-rule);
 }
 .lyric-text {
-  max-inline-size: 29em;
-  margin-inline: auto;
-  font-size: clamp(1rem, 2.5vw, 1.125rem);
-  line-height: 1.8;
-  color: #1e3948;
+  font-family: var(--lyric-serif);
+  font-size: clamp(1.075rem, 2vw, 1.225rem);
+  font-weight: 400;
+  line-height: 1.95;
+  color: var(--reading-ink);
   overflow-wrap: anywhere;
 }
-.lyric-stanza + .lyric-stanza {margin-block-start: 1.1em}
-.lyric-line {display: block}
-.lyric-phrase {
-  display: inline-block;
-  max-inline-size: 100%;
-  white-space: pre-wrap;
+.lyric-stanza:first-child .lyric-line:first-child {
+  margin-bottom: .25em;
+  font-size: 1.22em;
+  font-weight: 600;
+  line-height: 1.55;
+  color: #28554a;
 }
+.lyric-stanza + .lyric-stanza {margin-top: 1.15em}
+.lyric-stanza + .lyric-stanza::before {
+  content: "";
+  display: block;
+  width: 32px;
+  border-top: 1px solid #b2966c;
+  margin-bottom: .72em;
+}
+.lyric-line {display: block}
+.lyric-phrase {display: inline-block; max-inline-size: 100%; white-space: pre-wrap}
 .lyric-section {
-  margin: 0 0 .3em;
-  color: #214b50;
-  font-size: 1.05em;
+  margin: 0 0 .45em;
+  color: #28554a;
+  font-weight: 650;
+  font-size: 1.2em;
 }
 .lyric-role {
   display: block;
-  color: #48645f;
-  font-size: .88em;
+  padding-bottom: .2em;
+  color: var(--reading-accent);
+  font-size: .86em;
+  font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
 }
 .song-lyrics .note {margin: 0}
+.detail-margin {
+  position: sticky;
+  top: 0;
+  padding-left: 15px;
+  border-left: 1px solid var(--reading-rule);
+  color: #445a52;
+}
+.score-information summary {
+  font-weight: 600;
+  font-size: .88rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+#details .score-information dl {
+  grid-template-columns: auto 1fr;
+  gap: 7px 9px;
+  margin: 11px 0 0;
+  font-size: .83rem;
+}
+.detail-topics {margin-top: 19px; border-top: 1px solid var(--reading-rule); padding-top: 13px}
+.detail-topics h3 {margin: 0 0 5px; font-size: .82rem}
+.detail-topics .topic-links {gap: 0 9px}
+.detail-topics .lyric-topic {min-height: 32px; font-size: .8rem}
 
+@media (max-width: 720px) {
+  #details {width: calc(100% - 20px); max-height: calc(100dvh - 23px)}
+  #details .detail-heading {padding-block: 17px 14px}
+  #detailHeading {margin-block: 7px 3px}
+  #detailByline {margin-top: 6px}
+  #details .detail-actions {padding-block: 2px}
+  #detailContent {grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 21px 32px}
+  .detail-margin {position: static; padding: 11px 0 0; border-left: 0; border-top: 1px solid var(--reading-rule)}
+  .score-information summary {min-height: 42px; padding: 10px 0}
+  .detail-topics {margin-top: 4px}
+}
 @media (max-width: 650px) {
   .song .external-listen{grid-column:1;grid-row:1 / 3}
-  #details {max-height: calc(100dvh - 24px)}
-  #details .detail-heading {padding-top: 14px}
-  #details .detail-actions {padding-bottom: 11px}
+  .lyric-directory {grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; margin-top: 9px}
+  #featuredTopics, #moreTopics {grid-column: 1 / -1}
+  #toggleTopics {grid-column: 2; grid-row: 1}
+  .lyric-directory .topic-links {column-gap: 10px}
+  .lyric-topic {min-height: 38px}
 }

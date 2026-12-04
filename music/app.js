@@ -5,17 +5,71 @@ const lyricByCode = window.SCORE_LYRICS || {};
 const lyricsFor = song => lyricByCode[song.lyricsRef || song.id] || '';
 const canListen = song => song.v === 'P';
 const lyricSearch = value => PhilemonLanguage.normalize(value).replace(/[\p{P}\p{Z}\s]/gu, '');
+const { topics: lyricTopics, byVerse: topicKeysByVerse } = buildLyricTopics(
+  Object.values(lyricByCode), PhilemonLanguage.normalize
+);
+const topicByKey = new Map(lyricTopics.map(topic => [topic.key, topic]));
+const emptyTopics = new Set();
+const topicsFor = song => topicKeysByVerse.get(lyricsFor(song)) || emptyTopics;
 const searchIndex = new Map(data.map(song => [song.id, {
   fields: [song.n, song.id, song.c, song.l, ...(song.aliases || [])].map(PhilemonLanguage.normalize),
-  lyrics: lyricSearch(lyricsFor(song))
+  lyrics: lyricSearch(lyricsFor(song)),
+  topics: topicsFor(song)
 }]));
+const searchTerms = () => PhilemonLanguage.normalize($('search').value).trim().split(/\s+/).filter(Boolean);
 function matchesSearch(song, terms) {
   const entry = searchIndex.get(song.id);
   return terms.every(term => {
+    if (term.startsWith('#')) return entry.topics.has(term.slice(1));
     const lyricTerm = lyricSearch(term);
     return entry.fields.some(value => value.includes(term)) || (lyricTerm && entry.lyrics.includes(lyricTerm));
   });
 }
+
+function topicButton({ key, label, count }, showCount = false) {
+  return `<button type="button" class="lyric-topic" data-lyric-topic="${esc(key)}" aria-pressed="false">`
+    + `${esc(label)}${showCount ? ` <small>${count}</small>` : ''}</button>`;
+}
+
+function renderTopicDirectory() {
+  const primary = 8;
+  $('lyricTopics').hidden = !lyricTopics.length;
+  $('featuredTopics').innerHTML = lyricTopics.slice(0, primary).map(topic => topicButton(topic, true)).join('');
+  $('moreTopics').innerHTML = lyricTopics.slice(primary).map(topic => topicButton(topic, true)).join('');
+  $('toggleTopics').hidden = lyricTopics.length <= primary;
+  $('toggleTopics').onclick = () => {
+    const visible = $('moreTopics').hidden;
+    $('moreTopics').hidden = !visible;
+    $('toggleTopics').setAttribute('aria-expanded', String(visible));
+    $('toggleTopics').textContent = visible ? '收合標籤' : '全部標籤';
+  };
+}
+
+function applyLyricTopic(button) {
+  const { key, label } = topicByKey.get(button.dataset.lyricTopic);
+  const search = $('search');
+  search.value = searchTerms().join(' ') === '#' + key ? '' : '#' + PhilemonLanguage.text(label);
+  if ($('details').open) {
+    $('details').close();
+    search.focus({ preventScroll: true });
+    $('library').scrollIntoView();
+  }
+  search.dispatchEvent(new Event('input'));
+}
+
+function syncTopicButtons() {
+  const selected = new Set(searchTerms());
+  for (const button of document.querySelectorAll('[data-lyric-topic]')) {
+    button.setAttribute('aria-pressed', String(selected.has('#' + button.dataset.lyricTopic)));
+  }
+}
+
+renderTopicDirectory();
+$('lyricTopics').onclick = event => {
+  const button = event.target.closest('[data-lyric-topic]');
+  if (button) applyLyricTopic(button);
+};
+
 function renderLyricLine(line) {
   if (/^【[^】]+】$/u.test(line)) return `<h4 class="lyric-section">${esc(line)}</h4>`;
   if (/^〔[^〕]+〕$/u.test(line)) return `<span class="lyric-role">${esc(line)}</span>`;
@@ -40,8 +94,8 @@ document.querySelector('.available').textContent = listenCount + ' 首可試聽'
 document.querySelector('[data-filter="all"] span').textContent = data.length;
 document.querySelector('[data-filter="playable"] span').textContent = listenCount;
 
-function filtered(){const terms=PhilemonLanguage.normalize($('search').value).trim().split(/\s+/).filter(Boolean);return data.filter(s=>matchesSearch(s,terms)&&(filter==='all'||(filter==='ranking'?s.v==='P':canListen(s)))&&(filter!=='ranking'||ranking.rows.some(row=>row.id===s.id))&&(!$('author').value||s.c===$('author').value)&&(!$('price').value||s.pr===$('price').value)).sort((a,b)=>filter==='ranking'?(ranking.rows.find(r=>r.id===b.id)?.count||0)-(ranking.rows.find(r=>r.id===a.id)?.count||0)||a.id.localeCompare(b.id,undefined,{numeric:true}):$('sort').value==='price'?a.pr-b.pr:$('sort').value==='pages'?a.pg-b.pg:a.id.localeCompare(b.id,undefined,{numeric:true}));}
-function render(){const list=filtered(),total=Math.max(1,Math.ceil(list.length/size));page=Math.min(page,total);$('count').textContent='共 '+list.length+' 首曲目';$('rankingInfo').hidden=filter!=='ranking';$('sort').disabled=filter==='ranking';document.querySelector('.table-head').children[3].textContent=filter==='ranking'?'試聽次數':'頁數';$('empty').hidden=!!list.length;$('reset').hidden=!($('search').value||$('author').value||$('price').value||filter!=='all');$('clearSearch').hidden=!$('search').value;document.querySelectorAll('[data-filter]').forEach(b=>{b.classList.toggle('active',b.dataset.filter===filter);b.setAttribute('aria-pressed',b.dataset.filter===filter)});$('songs').innerHTML=list.slice((page-1)*size,page*size).map(s=>`<article class="song ${current?.id===s.id?'current':''}">${s.v==='P'?`<button class="play" data-play="${s.id}" aria-label="${current?.id===s.id&&!audio.paused?'暫停':'播放'} ${esc(s.n)}">${current?.id===s.id&&!audio.paused?'Ⅱ':'▶'}</button>`:'<span class="unavailable">無試聽</span>'}<div><button class="title" data-detail="${s.id}">${esc(s.n)}</button><span class="code">${filter==='ranking'?'#'+(ranking.rows.findIndex(r=>r.id===s.id)+1)+' · ':''}${s.id}${lyricsFor(s)?'<span class="lyric-badge">有歌詞</span>':''}${filter==='ranking'?'<span class="mobile-plays"> · '+ranking.rows.find(r=>r.id===s.id).count.toLocaleString()+' 次試聽</span>':''}</span></div><div class="author">${esc(s.c)}</div><span class="pages">${filter==='ranking'?ranking.rows.find(r=>r.id===s.id).count.toLocaleString()+' 次':s.pg+' 頁'}</span><span class="price"><small>NT$</small>${s.pr}</span><a class="buy" href="${buy(s)}" target="_blank" rel="noopener" aria-label="選購 ${esc(s.n)} 樂譜">商品頁 ↗</a></article>`).join('');$('range').textContent=list.length?`${(page-1)*size+1}–${Math.min(page*size,list.length)} / ${list.length} 首`:'0 首';$('pageNumber').textContent=page+' / '+total;$('prevPage').disabled=page===1;$('nextPage').disabled=page===total;renderRankingStatus(list.length);sync();}
+function filtered(){const terms=searchTerms();return data.filter(s=>matchesSearch(s,terms)&&(filter==='all'||(filter==='ranking'?s.v==='P':canListen(s)))&&(filter!=='ranking'||ranking.rows.some(row=>row.id===s.id))&&(!$('author').value||s.c===$('author').value)&&(!$('price').value||s.pr===$('price').value)).sort((a,b)=>filter==='ranking'?(ranking.rows.find(r=>r.id===s.id)?.count||0)-(ranking.rows.find(r=>r.id===a.id)?.count||0)||a.id.localeCompare(b.id,undefined,{numeric:true}):$('sort').value==='price'?a.pr-b.pr:$('sort').value==='pages'?a.pg-b.pg:a.id.localeCompare(b.id,undefined,{numeric:true}));}
+function render(){const list=filtered(),total=Math.max(1,Math.ceil(list.length/size));page=Math.min(page,total);$('count').textContent='共 '+list.length+' 首曲目';$('rankingInfo').hidden=filter!=='ranking';$('sort').disabled=filter==='ranking';document.querySelector('.table-head').children[3].textContent=filter==='ranking'?'試聽次數':'頁數';$('empty').hidden=!!list.length;$('reset').hidden=!($('search').value||$('author').value||$('price').value||filter!=='all');$('clearSearch').hidden=!$('search').value;document.querySelectorAll('[data-filter]').forEach(b=>{b.classList.toggle('active',b.dataset.filter===filter);b.setAttribute('aria-pressed',b.dataset.filter===filter)});$('songs').innerHTML=list.slice((page-1)*size,page*size).map(s=>`<article class="song ${current?.id===s.id?'current':''}">${s.v==='P'?`<button class="play" data-play="${s.id}" aria-label="${current?.id===s.id&&!audio.paused?'暫停':'播放'} ${esc(s.n)}">${current?.id===s.id&&!audio.paused?'Ⅱ':'▶'}</button>`:'<span class="unavailable">無試聽</span>'}<div><button class="title" data-detail="${s.id}">${esc(s.n)}</button><span class="code">${filter==='ranking'?'#'+(ranking.rows.findIndex(r=>r.id===s.id)+1)+' · ':''}${s.id}${lyricsFor(s)?'<span class="lyric-badge">有歌詞</span>':''}${filter==='ranking'?'<span class="mobile-plays"> · '+ranking.rows.find(r=>r.id===s.id).count.toLocaleString()+' 次試聽</span>':''}</span></div><div class="author">${esc(s.c)}</div><span class="pages">${filter==='ranking'?ranking.rows.find(r=>r.id===s.id).count.toLocaleString()+' 次':s.pg+' 頁'}</span><span class="price"><small>NT$</small>${s.pr}</span><a class="buy" href="${buy(s)}" target="_blank" rel="noopener" aria-label="選購 ${esc(s.n)} 樂譜">商品頁 ↗</a></article>`).join('');$('range').textContent=list.length?`${(page-1)*size+1}–${Math.min(page*size,list.length)} / ${list.length} 首`:'0 首';$('pageNumber').textContent=page+' / '+total;$('prevPage').disabled=page===1;$('nextPage').disabled=page===total;renderRankingStatus(list.length);syncTopicButtons();sync();}
 function sync(){$('toggle').textContent=audio.paused?'▶':'Ⅱ';$('toggle').setAttribute('aria-label',audio.paused?'播放':'暫停');['toggle','previous','next','nowTitle'].forEach(id=>$(id).disabled=!current);if(current){$('nowTitle').textContent=current.n;$('nowSub').textContent=current.id+' · '+current.c;$('playerBuy').hidden=false;$('playerBuy').href=buy(current)}const detailPlay=document.querySelector('[data-detail-play]');if(detailPlay)detailPlay.textContent=current?.id===detailPlay.dataset.detailPlay&&!audio.paused?'Ⅱ 暫停試聽':'▶ 試聽歌曲';}
 async function play(s,newQueue=true){if(s.v!=='P')return;if(current?.id===s.id){if(!audio.paused){audio.pause();return}}else{if(newQueue)queue=filtered().filter(v=>v.v==='P');if(!queue.some(v=>v.id===s.id))queue=[s];current=s;PhilemonAnalytics.select(s);audio.src=source(s);$('elapsed').textContent='0:00';$('duration').textContent='0:00';$('seek').value=0;}if(audio.ended){PhilemonAnalytics.select(s);audio.currentTime=0;}const token=++request;$('playerStatus').textContent='正在載入試聽…';render();try{await audio.play();if(token===request)$('playerStatus').textContent=''}catch(e){if(token===request&&e.name!=='AbortError')$('playerStatus').textContent='音訊暫時無法載入，請按播放重試。'}sync();}
 function step(direction){if(!current||!queue.length)return;let i=queue.findIndex(s=>s.id===current.id);play(queue[(i+direction+queue.length)%queue.length],false)}
@@ -49,23 +103,31 @@ function step(direction){if(!current||!queue.length)return;let i=queue.findIndex
 function detail(song) {
   $('detailCode').textContent = song.id;
   $('detailHeading').textContent = song.n;
+  $('detailByline').textContent = song.c === song.l
+    ? `詞曲 ${song.c}` : `作詞 ${song.l}　／　作曲 ${song.c}`;
   $('detailActions').innerHTML = `${canListen(song)
     ? `<button data-detail-play="${song.id}">▶ 試聽歌曲</button>`
     : '<span>目前無試聽音訊</span>'}
     <a href="${buy(song)}" target="_blank" rel="noopener">前往商品頁 ↗</a>`;
   const content = $('detailContent');
-  content.innerHTML = `<details class="score-information">
+  const topics = topicsFor(song);
+  const keywords = lyricTopics.filter(topic => topics.has(topic.key)).slice(0, 8);
+  content.innerHTML = `${renderLyrics(song)}
+    <aside class="detail-margin">
+    <details class="score-information"${matchMedia('(min-width: 721px)').matches ? ' open' : ''}>
     <summary>樂譜資訊</summary>
-    <dl><dt>作曲</dt><dd>${esc(song.c)}</dd><dt>作詞</dt><dd>${esc(song.l)}</dd>
-    <dt>樂譜頁數</dt><dd>${song.pg} 頁</dd><dt>樂譜價格</dt><dd>NT$ ${song.pr}</dd></dl>
+    <dl><dt>頁數</dt><dd>${song.pg} 頁</dd><dt>價格</dt><dd>NT$ ${song.pr}</dd></dl>
     ${song.s ? `<p class="note">此編制使用同曲共用試聽音訊（${esc(song.s)}）。</p>` : ''}
-    <p class="note">購買資訊以商品頁為準。</p>
-    </details>${renderLyrics(song)}`;
+    </details>
+    ${keywords.length ? `<section class="detail-topics" aria-label="本曲歌詞標籤"><h3>本曲標籤</h3>
+    <div class="topic-links">${keywords.map(topic => topicButton(topic)).join('')}</div></section>` : ''}
+    </aside>`;
   $('details').showModal();
   content.scrollTop = 0;
+  syncTopicButtons();
   sync();
 }
-$('songs').onclick=e=>{const p=e.target.closest('[data-play]'),d=e.target.closest('[data-detail]');if(p)play(data.find(s=>s.id===p.dataset.play));if(d)detail(data.find(s=>s.id===d.dataset.detail));};$('details').onclick=e=>{if(e.target.closest('.close')||e.target===$('details'))$('details').close();const p=e.target.closest('[data-detail-play]');if(p)play(data.find(s=>s.id===p.dataset.detailPlay))};$('nowTitle').onclick=()=>current&&detail(current);$('toggle').onclick=()=>current&&play(current,false);$('previous').onclick=()=>step(-1);$('next').onclick=()=>step(1);audio.volume=.8;audio.onplay=audio.onpause=()=>render();audio.onplaying=()=>{$('playerStatus').textContent=''};audio.onwaiting=()=>{$('playerStatus').textContent='音訊緩衝中…'};audio.onerror=()=>{$('playerStatus').textContent='音訊暫時無法載入，請按播放重試。';sync()};audio.onended=()=>{const i=queue.findIndex(s=>s.id===current?.id);if(i>=0&&i<queue.length-1)play(queue[i+1],false);else render()};audio.ontimeupdate=()=>{PhilemonAnalytics.count(audio);$('elapsed').textContent=time(audio.currentTime);$('seek').value=audio.duration?audio.currentTime/audio.duration*100:0};audio.onloadedmetadata=()=>{$('duration').textContent=time(audio.duration);$('seek').disabled=!Number.isFinite(audio.duration)};$('seek').oninput=()=>{if(Number.isFinite(audio.duration))audio.currentTime=Number($('seek').value)*audio.duration/100};$('volume').oninput=()=>{audio.volume=+$('volume').value;audio.muted=false;$('mute').setAttribute('aria-label','靜音')};$('mute').onclick=()=>{audio.muted=!audio.muted;$('mute').setAttribute('aria-label',audio.muted?'取消靜音':'靜音');$('mute').textContent=audio.muted?'×':'♪'};
+$('songs').onclick=e=>{const p=e.target.closest('[data-play]'),d=e.target.closest('[data-detail]');if(p)play(data.find(s=>s.id===p.dataset.play));if(d)detail(data.find(s=>s.id===d.dataset.detail));};$('details').onclick=e=>{if(e.target.closest('.close')||e.target===$('details'))$('details').close();const topic=e.target.closest('[data-lyric-topic]');if(topic)applyLyricTopic(topic);const p=e.target.closest('[data-detail-play]');if(p)play(data.find(s=>s.id===p.dataset.detailPlay))};$('nowTitle').onclick=()=>current&&detail(current);$('toggle').onclick=()=>current&&play(current,false);$('previous').onclick=()=>step(-1);$('next').onclick=()=>step(1);audio.volume=.8;audio.onplay=audio.onpause=()=>render();audio.onplaying=()=>{$('playerStatus').textContent=''};audio.onwaiting=()=>{$('playerStatus').textContent='音訊緩衝中…'};audio.onerror=()=>{$('playerStatus').textContent='音訊暫時無法載入，請按播放重試。';sync()};audio.onended=()=>{const i=queue.findIndex(s=>s.id===current?.id);if(i>=0&&i<queue.length-1)play(queue[i+1],false);else render()};audio.ontimeupdate=()=>{PhilemonAnalytics.count(audio);$('elapsed').textContent=time(audio.currentTime);$('seek').value=audio.duration?audio.currentTime/audio.duration*100:0};audio.onloadedmetadata=()=>{$('duration').textContent=time(audio.duration);$('seek').disabled=!Number.isFinite(audio.duration)};$('seek').oninput=()=>{if(Number.isFinite(audio.duration))audio.currentTime=Number($('seek').value)*audio.duration/100};$('volume').oninput=()=>{audio.volume=+$('volume').value;audio.muted=false;$('mute').setAttribute('aria-label','靜音')};$('mute').onclick=()=>{audio.muted=!audio.muted;$('mute').setAttribute('aria-label',audio.muted?'取消靜音':'靜音');$('mute').textContent=audio.muted?'×':'♪'};
 for(const id of ['search','author','price','sort'])$(id).addEventListener(id==='search'?'input':'change',()=>{page=1;render()});document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;page=1;render();if(filter==='ranking')loadRanking()});function reset(){filter='all';page=1;['search','author','price'].forEach(id=>$(id).value='');$('sort').value='code';render()}$('reset').onclick=$('emptyReset').onclick=reset;$('clearSearch').onclick=()=>{$('search').value='';page=1;render();$('search').focus()};$('prevPage').onclick=()=>{page--;render();$('library').scrollIntoView()};$('nextPage').onclick=()=>{page++;render();$('library').scrollIntoView()};render();
 
 function renderRankingStatus(count){
