@@ -13,9 +13,130 @@ html[lang="zh-Hans"] .collection-number span,html[lang="zh-Hans"] .mobile-plays{
 html[lang="zh-Hans"] .title{line-height:1.65;font-synthesis:none}
 #rankingStatus:empty{display:none}
 
-.collection-number b{font-weight:normal}.song-lyrics{border-top:1px solid #d9dfe3;margin-top:22px;padding-top:16px}
-.song-lyrics h3{font-size:16px;margin:0 0 12px}.lyric-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;color:var(--ink)}
+.collection-number b{font-weight:normal}
 .lyric-badge{margin-left:7px;padding:2px 5px;border-radius:4px;color:#3e6f62;background:#e9f1ed;font-size:10px}
 .external-listen{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;background:#e9f1ed;color:#244638;text-decoration:none}
-#details{max-height:calc(100dvh - 56px);overflow:auto}
-@media(max-width:650px){.song .external-listen{grid-column:1;grid-row:1 / 3}.lyric-text{font-size:15px}}
+
+#details {
+  --detail-gutter: clamp(16px, 4.3vw, 32px);
+  width: min(640px, calc(100% - 24px));
+  max-height: calc(100dvh - 36px);
+  padding: 0;
+  overflow: hidden;
+}
+#details[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+#details .detail-heading {
+  position: static;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  height: auto;
+  margin: 0;
+  padding: 20px var(--detail-gutter) 12px;
+  border: 0;
+}
+#detailCode {
+  display: block;
+  color: #586d7b;
+  font: 600 .72rem/1.2 Arial, sans-serif;
+  letter-spacing: .07em;
+}
+#detailHeading {
+  margin: 5px 0 0;
+  font-size: clamp(1.25rem, 3.6vw, 1.75rem);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#details .close {
+  position: static;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #f0f4f6;
+  color: #355267;
+}
+#details .detail-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0 var(--detail-gutter) 14px;
+  border-bottom: 1px solid var(--line);
+}
+#details .detail-actions > * {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  padding: 7px 4px;
+  text-align: center;
+}
+#details .detail-actions button {background: #e8f1ef; color: #174b3f; border-color: #d3e4df}
+#details .detail-actions span {color: #5c6d78}
+#detailContent {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--detail-gutter) 22px;
+}
+.score-information {
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.score-information summary {
+  min-height: 44px;
+  padding: 12px 0;
+  color: #486174;
+  cursor: pointer;
+  font-size: .875rem;
+}
+.score-information dl {margin: 2px 0 12px}
+.song-lyrics {
+  padding: clamp(13px, 3.5vw, 24px);
+  background: #fbfaf6;
+  border: 1px solid #ece6d9;
+  border-radius: 10px;
+}
+.song-lyrics h3 {
+  margin: 0 0 .75rem;
+  font-size: .93rem;
+  line-height: 1.4;
+  color: #445b64;
+}
+.lyric-text {
+  max-inline-size: 29em;
+  margin-inline: auto;
+  font-size: clamp(1rem, 2.5vw, 1.125rem);
+  line-height: 1.8;
+  color: #1e3948;
+  overflow-wrap: anywhere;
+}
+.lyric-stanza + .lyric-stanza {margin-block-start: 1.1em}
+.lyric-line {display: block}
+.lyric-phrase {
+  display: inline-block;
+  max-inline-size: 100%;
+  white-space: pre-wrap;
+}
+.lyric-section {
+  margin: 0 0 .3em;
+  color: #214b50;
+  font-size: 1.05em;
+}
+.lyric-role {
+  display: block;
+  color: #48645f;
+  font-size: .88em;
+}
+.song-lyrics .note {margin: 0}
+
+@media (max-width: 650px) {
+  .song .external-listen{grid-column:1;grid-row:1 / 3}
+  #details {max-height: calc(100dvh - 24px)}
+  #details .detail-heading {padding-top: 14px}
+  #details .detail-actions {padding-bottom: 11px}
+}
