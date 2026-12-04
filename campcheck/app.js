@@ -100,11 +100,13 @@ async function status(timeout){
 const inAppBrowser=/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
 const initialStatus=status(7000).catch(()=>{});
 if(inAppBrowser){
+  $('loginWait').hidden=true;
   $('loginState').textContent='目前在 App 內建瀏覽器，請改用 Safari 或 Chrome 登入。';
 }else{
   startGoogle(async credential=>{
     $('loginState').textContent='正在確認 Google 帳號…';
     $('loginState').hidden=false;
+    $('loginWait').hidden=false;
     await initialStatus;
     token=credential;
     try{
@@ -113,11 +115,16 @@ if(inAppBrowser){
       $('loginState').textContent=error.message;
       $('retryLogin').hidden=false;
     }finally{
+      $('loginWait').hidden=true;
       token='';
     }
   }).then(()=>{
-    if(!$('loginState').textContent.startsWith('正在確認'))$('loginState').hidden=true;
+    if($('loginState').textContent==='正在載入 Google 登入…'){
+      $('loginState').hidden=true;
+      $('loginWait').hidden=true;
+    }
   }).catch(error=>{
+    $('loginWait').hidden=true;
     $('loginState').textContent=error.name==='AbortError'?'Google 登入載入逾時，請重試。':error.message;
     $('retryLogin').hidden=false;
   });
@@ -133,7 +140,7 @@ $('copyCheckin').onclick=async()=>{
   }
 };
 $('teams').innerHTML=Object.keys(TEAMS).filter(t=>t!=='大哥姊').map(t=>`<button type="button" class="team" data-team="${esc(t)}" style="${color(t)}" aria-pressed="false">${esc(t)}</button>`).join('');$('teams').addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(onsite&&selected!==b.dataset.team)$('cancelOnsite').click();selected=b.dataset.team;document.querySelectorAll('.team').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b?'true':'false');});});
-$('submit').onclick=async()=>{if(busy)return;busy=true;$('submit').disabled=true;$('submit').textContent='報到處理中，請稍候…';msg();try{let j=await api('checkin',{name:$('name').value,team:$('staffCheck').checked?'大哥姊':selected,code:sessionStorage.getItem('campcheck_code')||'',onsite,school:$('school').value,major:$('major').value});if(j.onsiteRequired&&$('staffCheck').checked){msg('大哥姊名單找不到這個姓名，請核對姓名或洽活動同工。');return;}if(j.onsiteRequired){onsite=true;$('onsite').hidden=false;$('submit').textContent='現場加入並報到';}else{show(j);sessionStorage.removeItem('campcheck_code');}}catch(e){msg(e.message);$('message').scrollIntoView({block:'center',behavior:'smooth'});}finally{busy=false;$('submit').disabled=false;$('submit').textContent=onsite?'現場加入並報到':'完成報到';}};
+$('submit').onclick=async()=>{if(busy)return;busy=true;$('checkinWait').hidden=false;$('submit').disabled=true;$('submit').textContent='報到處理中，請稍候…';msg();try{let j=await api('checkin',{name:$('name').value,team:$('staffCheck').checked?'大哥姊':selected,code:sessionStorage.getItem('campcheck_code')||'',onsite,school:$('school').value,major:$('major').value});if(j.onsiteRequired&&$('staffCheck').checked){msg('大哥姊名單找不到這個姓名，請核對姓名或洽活動同工。');return;}if(j.onsiteRequired){onsite=true;$('onsite').hidden=false;$('submit').textContent='現場加入並報到';}else{show(j);sessionStorage.removeItem('campcheck_code');}}catch(e){msg(e.message);$('message').scrollIntoView({block:'center',behavior:'smooth'});}finally{busy=false;$('checkinWait').hidden=true;$('submit').disabled=false;$('submit').textContent=onsite?'現場加入並報到':'完成報到';}};
 $('cancelOnsite').onclick=()=>{onsite=false;$('onsite').hidden=true;$('submit').textContent='完成報到';};$('name').addEventListener('input',()=>{if(onsite)$('cancelOnsite').click();});$('switch').onclick=$('logout').onclick=logout;$('refresh').onclick=()=>status().catch(e=>msg(e.message));$('search').oninput=renderRoster;
 $('clearSearch').onclick=()=>{
   $('search').value='';

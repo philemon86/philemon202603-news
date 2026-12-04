@@ -170,29 +170,6 @@ html:has(.camp-student) { background:#e9e3d6 }
   .camp-student .ticket-overview .afternoon-card{border-top:0}
 }
 
-.camp-student .ticket-overview .follow-links{gap:8px}
-.camp-student .footer-follow{justify-content:center;margin:10px 0 0}
-.camp-student main:has(#ticket:not([hidden])) .footer-follow{display:none}
-.camp-student .follow-links a.ig-tile{
-  position:relative;
-  display:grid;
-  flex:0 0 44px;
-  place-items:center;
-  width:44px;
-  height:44px;
-  min-width:0;
-  padding:0;
-  border:1px solid var(--tile-edge);
-  background-color:var(--tile-face);
-  background-image:repeating-conic-gradient(from 45deg,#fff2 0% 25%,transparent 0% 50%);
-  background-size:12px 12px;
-  color:#fff9eb;
-}
-.camp-student .ig-mid{--tile-face:#315c4d;--tile-edge:#244337}
-.camp-student .ig-joy{--tile-face:#89503b;--tile-edge:#663b2b}
-.camp-student .ig-tile::before{content:"";position:absolute;inset:3px;border:1px solid #fff8;pointer-events:none}
-.camp-student .ig-tile svg{width:23px;height:23px}
-.camp-student .ig-tile:hover{filter:brightness(1.15)}
 
 /* Glazed tiles identify teams without filling the entire roster row. */
 html:has(.camp-student){background:#ede7da}
@@ -292,4 +269,39 @@ html:has(.camp-student){background:#ede7da}
   border-color: #b48a4d;
   background: #f3e9d2;
   color: #4f3a1d;
+}
+
+.camp-student .wait-feedback:has(.pixel-wait:not([hidden])){margin:9px 0 12px}
+.camp-student .wait-feedback p{margin-bottom:6px}
+.camp-student .pixel-wait{
+  position:relative;
+  width:min(100%,180px);
+  height:12px;
+  background:#e9e0cc;
+  overflow:hidden;
+  mask:repeating-linear-gradient(90deg,#000 0 8%,transparent 8% 10%);
+}
+.camp-student .pixel-wait::before{
+  position:absolute;
+  inset:0;
+  content:"";
+  background:repeating-linear-gradient(90deg,var(--green) 0 20%,var(--gold) 20% 30%);
+  transform-origin:left;
+  animation:pixel-wait 1.4s steps(10,end) infinite;
+}
+@keyframes pixel-wait{
+  from{transform:scaleX(.1)}
+  to{transform:scaleX(1)}
+}
+@media(prefers-reduced-motion:reduce){
+  .camp-student .pixel-wait::before{animation:none;transform:scaleX(.4)}
+}
+.camp-student .visually-hidden{
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
 }
