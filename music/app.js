@@ -83,14 +83,17 @@ function renderLyrics(song) {
 function renderScoreProfile(song) {
   const profile = (window.SCORE_METADATA || {})[song.id];
   if (!profile) return '';
+  const fields = [
+    ['譜式', profile.notation],
+    ['歌詞語言', profile.language],
+    ['開頭拍號', profile.meter],
+    ['調性或調號', profile.key],
+    ['調號', profile.keySignature],
+  ].filter(([, value]) => value);
+  if (!fields.length) return '';
   return `<section class="score-profile" aria-label="譜面資料">
     <h3>譜面資料</h3>
-    <dl>
-      <dt>譜式</dt><dd>${esc(profile.notation)}</dd>
-      <dt>歌詞語言</dt><dd>${esc(profile.language)}</dd>
-      <dt>開頭拍號</dt><dd>${esc(profile.meter)}</dd>
-      <dt>調性或調號</dt><dd>${esc(profile.key)}</dd>
-    </dl>
+    <dl>${fields.map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
   </section>`;
 }
 const listenCount = data.filter(canListen).length;
