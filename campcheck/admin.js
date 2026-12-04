@@ -11,7 +11,7 @@ function render(){
   $('stats').innerHTML=[['學生已到／原報名',stats.original-stats.missing+'／'+stats.original],['學生未到',stats.missing],
     ['學生現場新增',stats.onsite-(stats.staff?0:staff.total)],['大哥姊已到／名單',staff.checked+'／'+staff.total]]
     .map(([name,value])=>card(name,value)).join('');
-  $('teams').innerHTML=stats.teams.filter(t=>t.team!=='大哥姊').map(t=>card(t.team,t.checked+'／'+t.total)).join('');
+  $('teams').innerHTML=stats.teams.filter(t=>t.team!=='大哥姊').map(t=>card(t.team,t.checked+'／'+t.total,'<span class="glazed-tile" aria-hidden="true" style="'+color(t.team)+'"></span>')).join('');
   $('morning').innerHTML=stats.am.filter(g=>g.group).map(g=>{
     const {current,next}=scheduleStatus(g.group,clock);
     const label='第 '+g.group+' 組｜'+AM_LEADERS[g.group];
@@ -26,7 +26,12 @@ async function refresh(){
     stats=await api('publicStats');
     $('updated').textContent='更新於 '+eventClock().clock+'，每 30 秒更新';
     msg(); render();
-  }catch(error){msg(error.message);}
+  }catch(error){
+    if(!stats)$('updated').textContent='暫時無法載入，系統會自動重試。';
+    msg(error.message);
+  }finally{
+    $('dashboardWait').hidden=true;
+  }
 }
 refresh();
 setInterval(refresh,30000);

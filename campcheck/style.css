@@ -41,7 +41,7 @@ html:has(.camp-student) { background:#e9e3d6 }
   border-inline:1px solid #c7bba2;
   font-size:14px;
 }
-.camp-student .appheader{
+:is(.camp-student,.camp-dashboard) .appheader{
   position:sticky;
   top:0;
   z-index:5;
@@ -49,8 +49,8 @@ html:has(.camp-student) { background:#e9e3d6 }
   border:0;
   padding:0;
 }
-.camp-student .header-inner{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:62px}
-.camp-student .header-mark{
+:is(.camp-student,.camp-dashboard) .header-inner{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:62px}
+:is(.camp-student,.camp-dashboard) .header-mark{
   display:grid;
   place-items:center;
   flex:none;
@@ -61,11 +61,11 @@ html:has(.camp-student) { background:#e9e3d6 }
   font-size:27px;
   clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px);
 }
-.camp-student .brand{flex:1;min-width:0}
-.camp-student .brand h1{margin:0;font-size:18px;line-height:1.25;letter-spacing:.04em}
-.camp-student .brand small{font-size:11px;letter-spacing:.04em;color:var(--muted)}
+:is(.camp-student,.camp-dashboard) .brand{flex:1;min-width:0}
+:is(.camp-student,.camp-dashboard) .brand h1{margin:0;font-size:18px;line-height:1.25;letter-spacing:.04em}
+:is(.camp-student,.camp-dashboard) .brand small{font-size:11px;letter-spacing:.04em;color:var(--muted)}
 .camp-student .live-pill{flex:none;white-space:nowrap;background:var(--gold-light);color:#5c4322;border:1px solid #ccb686;padding:5px 8px;font-size:11px;font-weight:700}
-.camp-student .mosaic{
+:is(.camp-student,.camp-dashboard) .mosaic{
   height:8px;
   border-block:1px solid var(--line);
   background:conic-gradient(from 45deg,var(--green) 25%,#e8dabc 0 50%,var(--gold) 0 75%,#fff9eb 0) 0 0/16px 8px;
@@ -119,17 +119,17 @@ html:has(.camp-student) { background:#e9e3d6 }
 .camp-student .allocation article h3{font-size:13px}
 .camp-student .allocation article .muted{font-size:11px;margin:4px 0;padding-bottom:4px;border-bottom:1px dashed #e2d8c3}
 @media(max-width:390px){
-  .camp-student .header-inner{padding-inline:10px;gap:7px}
-  .camp-student .header-mark{width:32px;height:32px;font-size:22px}
-  .camp-student .brand h1{font-size:15px}
+  :is(.camp-student,.camp-dashboard) .header-inner{padding-inline:10px;gap:7px}
+  :is(.camp-student,.camp-dashboard) .header-mark{width:32px;height:32px;font-size:22px}
+  :is(.camp-student,.camp-dashboard) .brand h1{font-size:15px}
   .camp-student #roster[data-view="team"]{grid-template-columns:repeat(2,minmax(0,1fr))}
   .camp-student .allocation{grid-template-columns:1fr}
 }
 
 @media(min-width:800px){
   .camp-student{width:min(calc(100% - 48px),1120px);font-size:15px}
-  .camp-student .header-inner{padding-inline:28px}
-  .camp-student .brand h1{font-size:21px}
+  :is(.camp-student,.camp-dashboard) .header-inner{padding-inline:28px}
+  :is(.camp-student,.camp-dashboard) .brand h1{font-size:21px}
   .camp-student main{max-width:none;padding:24px 28px 32px}
   .camp-student #login,.camp-student #check{max-width:620px;margin-inline:auto}
   .camp-student .ticket-overview,.camp-student .ticket-schedule{
@@ -174,8 +174,8 @@ html:has(.camp-student) { background:#e9e3d6 }
 /* Glazed tiles identify teams without filling the entire roster row. */
 html:has(.camp-student){background:#ede7da}
 .camp-student{--ivory:#fffdf7;--line:#dcd2bc;--muted:#766f60;width:min(100%,860px)}
-.camp-student .appheader{background:#fff9eb}
-.camp-student .mosaic{
+:is(.camp-student,.camp-dashboard) .appheader{background:#fff9eb}
+:is(.camp-student,.camp-dashboard) .mosaic{
   height:6px;
   background:repeating-linear-gradient(90deg,#ebe0c8 0 2px,var(--green) 2px 5px,#ebe0c8 5px 10px,var(--gold) 10px 13px,#ebe0c8 13px 16px);
   border-block:1px solid #ebe0c8;
@@ -209,15 +209,15 @@ html:has(.camp-student){background:#ede7da}
 .camp-student .roster-tile summary::-webkit-details-marker{display:none}
 .camp-student .roster-tile summary:hover{background:#faf4e6}
 .camp-student .roster-tile summary::after{content:none}
-.camp-student .glazed-tile{
+:is(.camp-student,.camp-dashboard) .glazed-tile{
   position:relative;
   flex:0 0 44px;
   height:44px;
   background:var(--team);
   color:var(--fg);
 }
-.camp-student .glazed-tile::before{position:absolute;content:"";inset:3px;border:1px solid currentColor;opacity:.48}
-.camp-student .glazed-tile::after{
+:is(.camp-student,.camp-dashboard) .glazed-tile::before{position:absolute;content:"";inset:3px;border:1px solid currentColor;opacity:.48}
+:is(.camp-student,.camp-dashboard) .glazed-tile::after{
   position:absolute;content:"";inset:8px;
   background:radial-gradient(circle,#e5c782 0 9%,transparent 10%),currentColor;
   clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);
@@ -273,7 +273,7 @@ html:has(.camp-student){background:#ede7da}
 
 .camp-student .wait-feedback:has(.pixel-wait:not([hidden])){margin:9px 0 12px}
 .camp-student .wait-feedback p{margin-bottom:6px}
-.camp-student .pixel-wait{
+:is(.camp-student,.camp-dashboard) .pixel-wait{
   position:relative;
   width:min(100%,180px);
   height:12px;
@@ -281,7 +281,7 @@ html:has(.camp-student){background:#ede7da}
   overflow:hidden;
   mask:repeating-linear-gradient(90deg,#000 0 8%,transparent 8% 10%);
 }
-.camp-student .pixel-wait::before{
+:is(.camp-student,.camp-dashboard) .pixel-wait::before{
   position:absolute;
   inset:0;
   content:"";
@@ -294,7 +294,7 @@ html:has(.camp-student){background:#ede7da}
   to{transform:scaleX(1)}
 }
 @media(prefers-reduced-motion:reduce){
-  .camp-student .pixel-wait::before{animation:none;transform:scaleX(.4)}
+  :is(.camp-student,.camp-dashboard) .pixel-wait::before{animation:none;transform:scaleX(.4)}
 }
 .camp-student .visually-hidden{
   position:absolute;
@@ -306,40 +306,39 @@ html:has(.camp-student){background:#ede7da}
   white-space:nowrap;
 }
 
-.camp-student .entry-panel {
-  padding: clamp(14px, 4vw, 24px);
-  border-top: 3px solid var(--green);
+.camp-dashboard{
+  --paper:#f7f0e0;
+  --ivory:#fffdf7;
+  --ink:#29483b;
+  --muted:#766f60;
+  --line:#dcd2bc;
+  --green:#315c4d;
+  --gold:#b48a4d;
+  background:var(--paper);
 }
-.camp-student .entry-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
+.camp-dashboard .header-inner,
+.camp-dashboard .admin{max-width:1120px;margin-inline:auto}
+.camp-dashboard .admin{padding-block:20px 28px}
+.camp-dashboard .admin > .panel{
+  margin:0;
+  padding:14px 0 2px;
+  border:0;
+  border-top:1px solid var(--line);
+  border-radius:0;
+  background:transparent;
 }
-.camp-student .entry-title::before {
-  content: "";
-  flex: 0 0 13px;
-  height: 13px;
-  background: var(--gold);
-  clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%);
+.camp-dashboard .admin .stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
+.camp-dashboard .stat{
+  position:relative;
+  min-width:0;
+  padding:10px 12px;
+  border:1px solid var(--line);
+  border-radius:0;
+  background:var(--ivory);
+  overflow-wrap:anywhere;
 }
-.camp-student .entry-heading { margin-bottom: 8px }
-.camp-student .entry-heading .entry-title { margin: 0 }
-.camp-student .google-signin:not(:empty) { margin: 14px 0 }
-.camp-student .browser-help {
-  border-top: 1px solid var(--line);
-  margin-top: 16px;
-  padding-top: 12px;
-}
-.camp-student .browser-help .btn,
-.camp-student .entry-heading .btn {
-  padding: 7px 11px;
-  font-size: 13px;
-}
-.camp-student #copyCheckinState {
-  overflow-wrap: anywhere;
-  margin: 6px 0 0;
-}
-.camp-student #copyCheckinState:empty { margin: 0 }
-.camp-student #check input:not([type="checkbox"]) { font-size: 16px }
-.camp-student #check .team.selected { outline-width: 2px }
+.camp-dashboard #stats .stat{border-top:2px solid var(--green)}
+.camp-dashboard #teams .stat{min-height:65px;padding-left:58px}
+.camp-dashboard #teams .glazed-tile{position:absolute;left:9px;top:50%;width:40px;height:40px;transform:translateY(-50%)}
+.camp-dashboard .stat strong,.camp-dashboard .clock{font-variant-numeric:tabular-nums}
+.camp-dashboard #dashboardWait{margin-bottom:16px}
