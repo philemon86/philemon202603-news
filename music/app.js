@@ -79,6 +79,20 @@ function renderLyrics(song) {
     ? `<div class="lyric-text">${stanzas}</div>`
     : '<p class="note">這首曲目的歌詞尚未刊載。</p>'}</section>`;
 }
+
+function renderScoreProfile(song) {
+  const profile = (window.SCORE_METADATA || {})[song.id];
+  if (!profile) return '';
+  return `<section class="score-profile" aria-label="譜面資料">
+    <h3>譜面資料</h3>
+    <dl>
+      <dt>譜式</dt><dd>${esc(profile.notation)}</dd>
+      <dt>歌詞語言</dt><dd>${esc(profile.language)}</dd>
+      <dt>開頭拍號</dt><dd>${esc(profile.meter)}</dd>
+      <dt>調性或調號</dt><dd>${esc(profile.key)}</dd>
+    </dl>
+  </section>`;
+}
 const listenCount = data.filter(canListen).length;
 document.getElementById('collectionCount').textContent = data.length;
 document.querySelector('.available').textContent = listenCount + ' 首可試聽';
@@ -103,7 +117,7 @@ function detail(song) {
   const content = $('detailContent');
   const topics = topicsFor(song);
   const keywords = lyricTopics.filter(topic => topics.has(topic.key)).slice(0, 8);
-  content.innerHTML = `${renderLyrics(song)}
+  content.innerHTML = `<div class="score-reading">${renderLyrics(song)}${renderScoreProfile(song)}</div>
     <aside class="detail-margin">
     <details class="score-information"${matchMedia('(min-width: 721px)').matches ? ' open' : ''}>
     <summary>樂譜資訊</summary>

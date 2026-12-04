@@ -247,6 +247,24 @@ html[lang="zh-Hans"] #details {
   font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
 }
 .song-lyrics .note {margin: 0}
+.score-reading {min-width: 0}
+.score-profile {
+  margin-top: 25px;
+  padding-top: 15px;
+  border-top: 1px solid var(--reading-rule);
+}
+.score-profile h3 {
+  margin: 0 0 12px;
+  color: var(--reading-accent);
+  font-size: .92rem;
+  letter-spacing: .12em;
+}
+#details .score-profile dl {
+  grid-template-columns: minmax(5.1rem, auto) minmax(0, 1fr);
+  gap: 7px 14px;
+  margin: 0;
+}
+.score-profile dd {overflow-wrap: anywhere}
 .detail-margin {
   position: sticky;
   top: 0;
