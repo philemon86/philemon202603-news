@@ -97,8 +97,6 @@ function renderScoreProfile(song) {
   </section>`;
 }
 const listenCount = data.filter(canListen).length;
-document.getElementById('collectionCount').textContent = data.length;
-document.querySelector('.available').textContent = listenCount + ' 首可試聽';
 document.querySelector('[data-filter="all"] span').textContent = data.length;
 document.querySelector('[data-filter="playable"] span').textContent = listenCount;
 
