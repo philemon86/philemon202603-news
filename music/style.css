@@ -12,3 +12,10 @@ html[lang="zh-Hans"] h1{font-family:Georgia,"Philemon Noto Serif SC","Songti SC"
 html[lang="zh-Hans"] .collection-number span,html[lang="zh-Hans"] .mobile-plays{font-family:"Philemon Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
 html[lang="zh-Hans"] .title{line-height:1.65;font-synthesis:none}
 #rankingStatus:empty{display:none}
+
+.collection-number b{font-weight:normal}.song-lyrics{border-top:1px solid #d9dfe3;margin-top:22px;padding-top:16px}
+.song-lyrics h3{font-size:16px;margin:0 0 12px}.lyric-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;color:var(--ink)}
+.lyric-badge{margin-left:7px;padding:2px 5px;border-radius:4px;color:#3e6f62;background:#e9f1ed;font-size:10px}
+.external-listen{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;background:#e9f1ed;color:#244638;text-decoration:none}
+#details{max-height:calc(100dvh - 56px);overflow:auto}
+@media(max-width:650px){.song .external-listen{grid-column:1;grid-row:1 / 3}.lyric-text{font-size:15px}}
