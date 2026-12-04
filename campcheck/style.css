@@ -262,3 +262,34 @@ html:has(.camp-student){background:#ede7da}
   .camp-student .ticket-meta{border-top:0;border-left:1px solid #ebe3d1}
   .camp-student #roster[data-view="team"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.camp-student .ig-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.camp-student .ig-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  background: #fffdf7;
+  border: 1px solid #dcd2bc;
+  color: #29483b;
+  font-size: 12px;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+.camp-student .ig-chip svg {
+  width: 14px;
+  height: 14px;
+  color: #b48a4d;
+  flex: none;
+}
+.camp-student .ig-chip:hover {
+  border-color: #b48a4d;
+  background: #f3e9d2;
+  color: #4f3a1d;
+}
