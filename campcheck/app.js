@@ -41,7 +41,14 @@ function renderRoster(){
   const query=$('search').value.trim().toLowerCase();
   const openGroups=new Set(Array.from($('roster').querySelectorAll('details[open]'),group=>group.dataset.key));
   const groups=new Map();
-  $('total').textContent='已報到 '+roster.filter(person=>person.checked).length+' / '+roster.length+' 人';
+  const checkedCount=roster.filter(person=>person.checked).length;
+  const percent=roster.length?Math.round(checkedCount*100/roster.length):0;
+  $('total').textContent='已報到 '+checkedCount+' / '+roster.length+' 人';
+  $('topCount').textContent=$('total').textContent;
+  $('topCount').hidden=false;
+  $('rosterProgress').value=percent;
+  $('rosterPercent').textContent=percent+'%';
+  $('roster').dataset.view=filter;
   for(const person of roster){
     const isStaff=person.team==='大哥姊';
     const key=filter==='team'?person.team: isStaff?'staff':String(person[filter]||0);
@@ -65,11 +72,11 @@ function renderRoster(){
     return '<details class="roster-tile" data-key="'+esc(filter+':'+key)+'" '+(open?'open':'')+'>'
       +'<summary style="'+tileColor+'"><strong>'+esc(label)+'</strong><small>已報到 '+checked+' / '+members.length+' 人</small></summary>'
       +visible.map(person=>'<div class="person"><div>'+esc(person.name)+' '+(filter==='team'?'':chip(person.team))
-        +'</div><small class="muted">'+(person.checked?'✓ 已到':'未到')+(person.role?'・'+esc(person.role):'')+'</small></div>').join('')
+        +'</div><small class="muted">'+(person.checked?'✓ 已報到':'尚未報到')+(person.role?'・'+esc(person.role):'')+'</small></div>').join('')
       +'</details>';
   }).join('')||'<p class="muted">目前沒有符合條件的夥伴</p>';
 }
-function show(j){$('login').hidden=true;me=assignStaffRole(j.me);roster=(j.roster||[]).map(assignStaffRole);if(me){$('check').hidden=true;$('ticket').hidden=false;$('person').textContent=me.name;$('personTeam').innerHTML=chip(me.team);$('at').textContent='報到時間 '+me.at.replace('T',' ').replace('+08:00','');$('am').textContent=me.am?'第 '+me.am+' 組｜'+AM_LEADERS[me.am]:me.role||'待同工分配';$('pm').textContent=me.pm?'第 '+me.pm+' 組｜'+PM_LABELS[me.pm]:me.role?'大哥姊':'待同工分配';$('pmPlace').textContent='伸港教會詳細時程待公告。';renderRoster();updateClock();}else{$('ticket').hidden=true;$('check').hidden=false;$('email').textContent=j.email||'';if(j.open===false)msg('目前尚未開放報到。');else msg();}}
+function show(j){$('login').hidden=true;me=assignStaffRole(j.me);roster=(j.roster||[]).map(assignStaffRole);if(me){$('check').hidden=true;$('ticket').hidden=false;$('person').textContent=me.name;$('personTeam').innerHTML=chip(me.team);$('at').textContent='報到時間 '+me.at.replace('T',' ').replace('+08:00','');$('am').textContent=me.am?'第 '+me.am+' 組｜'+AM_LEADERS[me.am]:me.role||'待同工分配';$('pm').textContent=me.pm?'第 '+me.pm+' 組｜'+PM_LABELS[me.pm]:me.role?'大哥姊':'待同工分配';$('pmPlace').textContent='伸港教會詳細時程待公告。';renderRoster();updateClock();}else{$('ticket').hidden=true;$('topCount').hidden=true;$('check').hidden=false;$('email').textContent=j.email||'';if(j.open===false)msg('目前尚未開放報到。');else msg();}}
 let hasGoogleButton=false;
 function googleLogin(){
   if(hasGoogleButton)return;
@@ -79,7 +86,7 @@ function googleLogin(){
 async function status(){
   try{show(await api('status'));}
   catch(error){
-    if(error.status===401){me=null;roster=[];googleLogin();return;}
+    if(error.status===401){me=null;roster=[];$('topCount').hidden=true;googleLogin();return;}
     throw error;
   }
 }

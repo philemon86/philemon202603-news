@@ -23,3 +23,105 @@
 .allocation article:nth-child(3){border-color:#b8743c;background:#fbf1e8}
 .allocation article h3,.allocation article p{margin:0}
 @media(min-width:500px){#roster{grid-template-columns:repeat(3,minmax(0,1fr))}.allocation{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Student check-in uses the reference's centered tile-workshop layout. */
+html:has(.camp-student) { background:#e9e3d6 }
+.camp-student{
+  --paper:#f7f0e0;
+  --ivory:#fff9eb;
+  --ink:#29483b;
+  --muted:#726c5e;
+  --line:#d7ccb3;
+  --green:#315c4d;
+  --gold:#b48a4d;
+  --gold-light:#eee0c1;
+  width:min(100%,480px);
+  min-height:100dvh;
+  margin:auto;
+  border-inline:1px solid #c7bba2;
+  font-size:14px;
+}
+.camp-student .appheader{
+  position:sticky;
+  top:0;
+  z-index:5;
+  background:var(--ivory);
+  border:0;
+  padding:0;
+}
+.camp-student .header-inner{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:62px}
+.camp-student .header-mark{
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:42px;
+  height:42px;
+  color:#f5dfb3;
+  background:var(--green);
+  font-size:27px;
+  clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px);
+}
+.camp-student .brand{flex:1;min-width:0}
+.camp-student .brand h1{margin:0;font-size:18px;line-height:1.25;letter-spacing:.04em}
+.camp-student .brand small{font-size:11px;letter-spacing:.04em;color:var(--muted)}
+.camp-student .live-pill{flex:none;white-space:nowrap;background:var(--gold-light);color:#5c4322;border:1px solid #ccb686;padding:5px 8px;font-size:11px;font-weight:700}
+.camp-student .mosaic{
+  height:8px;
+  border-block:1px solid var(--line);
+  background:conic-gradient(from 45deg,var(--green) 25%,#e8dabc 0 50%,var(--gold) 0 75%,#fff9eb 0) 0 0/16px 8px;
+}
+.camp-student main{padding:16px 14px max(26px,env(safe-area-inset-bottom))}
+.camp-student .panel{background:var(--ivory);border-radius:0;padding:14px}
+.camp-student .success,.camp-student .btn,.camp-student input,.camp-student .team,.camp-student .follow-links a{border-radius:0}
+.camp-student .success{background:var(--green)}
+.camp-student .follow-links a,.camp-student input{background:#fffdf7;border-color:var(--line)}
+.camp-student .afternoon-card{border-left:4px solid var(--gold)}
+.camp-student .afternoon-label{color:var(--muted);font-size:12px;margin:0}
+.camp-student .afternoon-label::before{content:"◆";color:var(--gold);margin-right:6px;font-size:9px}
+.camp-student .afternoon-card .group{font-size:22px}
+.camp-student .afternoon-card #pmPlace{margin:0}
+.camp-student #participants{scroll-margin-top:85px}
+.camp-student .subhead{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:11px}
+.camp-student .subhead h2{margin:0;font-size:16px}
+.camp-student .subhead h2::before{content:"✣";margin-right:7px;color:#926832}
+.camp-student .subhead .muted,.camp-student .progress-wrap .muted{font-size:12px;font-variant-numeric:tabular-nums}
+.camp-student .progress-wrap{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.camp-student progress{flex:1;min-width:0;height:12px;appearance:none;border:1px solid #d1c4a5;border-radius:0;background:#ebe3cf;color:var(--green);accent-color:var(--green)}
+.camp-student progress::-webkit-progress-bar{background:#ebe3cf}
+.camp-student progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,var(--green) 0 10px,#3d6f5d 10px 12px)}
+.camp-student progress::-moz-progress-bar{background:repeating-linear-gradient(90deg,var(--green) 0 10px,#3d6f5d 10px 12px)}
+.camp-student .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;background:#e9e1ce}
+.camp-student .tabs button{min-width:0;min-height:42px;padding:4px;border:0;border-radius:0;background:transparent;color:var(--ink);font-size:12px;font-weight:700}
+.camp-student .tabs button.active{background:var(--green);color:#fff6de;box-shadow:inset 0 -2px var(--gold)}
+.camp-student .search-box label{font-size:12px;color:var(--muted)}
+.camp-student .search-box input{min-height:44px;font-size:16px}
+.camp-student #roster{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.camp-student #roster:not([data-view="team"]){grid-template-columns:1fr}
+.camp-student .roster-tile{border-color:#c7bba2;border-radius:0;background:#fffdf7}
+.camp-student .roster-tile[open]{grid-column:1/-1;border-color:var(--gold)}
+.camp-student .roster-tile summary{
+  position:relative;
+  min-height:69px;
+  padding:9px;
+  background-color:var(--team,var(--green));
+  color:var(--fg,#fffdf7);
+  background-image:radial-gradient(circle at 0 0,#ffffff32 2px,transparent 2.5px),radial-gradient(circle at 12px 12px,#ffffff32 2px,transparent 2.5px),linear-gradient(45deg,#ffffff15 25%,transparent 25% 75%,#ffffff15 75%),linear-gradient(-45deg,#00000012 25%,transparent 25% 75%,#00000012 75%);
+}
+.camp-student .roster-tile summary::after,.camp-student .team::before{content:"";position:absolute;inset:3px;border:1px solid #ffffff50;pointer-events:none}
+.camp-student .roster-tile summary small{margin-top:4px}
+.camp-student .roster-tile .person{display:flex;padding:9px 10px;border-bottom:1px dashed #e2d8c3}
+.camp-student .roster-tile .person:last-child{border-bottom:0}
+.camp-student .team{background-image:conic-gradient(from 45deg,#ffffff18 25%,transparent 0 50%,#00000012 0 75%,transparent 0);background-size:24px 24px}
+.camp-student .allocation{grid-template-columns:repeat(3,minmax(0,1fr))}
+.camp-student .allocation article{border:1px solid var(--line);border-top:3px solid #3a5f85;border-radius:0;padding:9px;background:#fffdf7;font-size:12px}
+.camp-student .allocation article:nth-child(2){border-top-color:var(--green)}
+.camp-student .allocation article:nth-child(3){border-top-color:#b46b45}
+.camp-student .allocation article h3{font-size:13px}
+.camp-student .allocation article .muted{font-size:11px;margin:4px 0;padding-bottom:4px;border-bottom:1px dashed #e2d8c3}
+@media(max-width:390px){
+  .camp-student .header-inner{padding-inline:10px;gap:7px}
+  .camp-student .header-mark{width:32px;height:32px;font-size:22px}
+  .camp-student .brand h1{font-size:15px}
+  .camp-student #roster[data-view="team"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .camp-student .allocation{grid-template-columns:1fr}
+}
