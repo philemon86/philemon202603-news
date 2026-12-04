@@ -8,38 +8,65 @@ const lyricStopWords = new Set(`
   段落 聲部 女高音 女低音 男高音 男低音 旁白 勸慰者 序曲 主曲
 `.trim().split(/\s+/));
 
-const lyricPhrases = ['哈利路亞', '和散那', '主耶穌', '十字架', '天國', '交託', '恩典', '得勝'];
+// Corpus vocabulary also keeps the complete tag directory available without Intl.Segmenter.
+const knownLyricTopics = `
+  耶穌 愛 慈愛 生命 永遠 恩典 平安 耶和華 榮耀 感謝 主耶穌 力量 救主 喜樂 聖靈
+  軟弱 盼望 禱告 天父 一生 保守 心靈 世上 安慰 幫助 讚美 真理 心中 仰望 信心
+  祈求 人生 同行 真神 跟隨 憐憫 永不 旨意 天上 看顧 倚靠 天國 世界 交託 患難
+  同心 指引 相信 福氣 憂傷 永生 依靠 能力 基督 黑暗 引領 主恩 勝過 福音 雙手
+  充滿 重擔 智慧 痛苦 傳揚 聖名 歌唱 應許 十架 拯救 堅定 順服 聖潔 腳步 道路
+  頌讚 歡喜 靈魂 公義 日子 世人 永恆 光明 扶持 阿們 保護 哈利路亞 苦難 恩惠 帶領
+  得救 救贖 敬畏 溫暖 歌頌 十字架 內心 脫離 等候 溫柔 試煉 獻上 引導 生活 作為
+  君王 快樂 美好 得勝 眷顧 勞苦 頌揚 遠離 賞賜 親近 應允 願主 一生一世 方向 全能
+  困苦 奉獻 信實 為主 旅途 堅強 創造 罪惡 認識 聲音 謙卑 歡欣 天使 天堂 失去
+  至高 奇妙 孤單 承受 冠冕 勇敢 迷惘 堅固 徬徨 敬拜 試探 話語 滿足 憂慮 遵行
+  懇求 臨到 顯明 不能 全然 如今 安息 安歇 更新 明白 相愛 重新 缺乏 高聲 得力
+  尊貴 尋求 感動 領受 學習 離開 權能 歡呼 lord
+`.trim().split(/\s+/);
 const englishTopics = new Set('god jesus lord love grace faith hope glory peace praise heaven prayer life light holy hallelujah'.split(' '));
 
 function buildLyricTopics(verses, normalize) {
   const segmenter = typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter('zh-Hant', { granularity: 'word' }) : null;
-  const labels = new Map();
+  const labels = new Map(knownLyricTopics.map(label => [normalize(label), label]));
   const counts = new Map();
   const byVerse = new Map();
   const stopWords = new Set([...lyricStopWords].map(normalize));
+  const documents = [...new Set(verses.filter(Boolean))].map(verse => [
+    verse, verse.replace(/^\s*(?:【[^】]+】|〔[^〕]+〕|（[^）]+）)/gmu, ''),
+  ]);
 
-  for (const verse of new Set(verses.filter(Boolean))) {
-    const words = new Set();
-    const text = verse.replace(/^\s*(?:【[^】]+】|〔[^〕]+〕|（[^）]+）)/gmu, '');
-    function add(word) {
-      const key = normalize(word);
-      if (!stopWords.has(key)) {
-        labels.set(key, labels.get(key) || word);
-        words.add(key);
-      }
-    }
-    if (segmenter) {
+  if (segmenter) {
+    const vocabulary = new Map();
+    const documentFrequency = new Map();
+    for (const [, text] of documents) {
+      const words = new Set();
       for (const { segment, isWordLike } of segmenter.segment(text)) {
         if (!isWordLike) continue;
-        if (/^\p{Script=Han}{2,}$/u.test(segment) || segment === '愛') add(segment);
-        else if (englishTopics.has(segment.toLowerCase())) add(segment.toLowerCase());
+        const word = segment.toLowerCase();
+        if (!/^\p{Script=Han}{2,}$/u.test(word) && !englishTopics.has(word)) continue;
+        const key = normalize(word);
+        if (stopWords.has(key) || labels.has(key)) continue;
+        vocabulary.set(key, vocabulary.get(key) || word);
+        words.add(key);
       }
+      for (const key of words) documentFrequency.set(key, (documentFrequency.get(key) || 0) + 1);
     }
-    for (const phrase of lyricPhrases) {
-      if (text.includes(phrase)) add(phrase);
+    for (const [key, count] of documentFrequency) {
+      if (count >= 8) labels.set(key, vocabulary.get(key));
     }
-    for (const key of words) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+
+  for (const [verse, text] of documents) {
+    const normalized = normalize(text);
+    const latinWords = new Set(normalized.match(/[a-z]+/g) || []);
+    const words = new Set();
+    for (const key of labels.keys()) {
+      const matches = /^[a-z]+$/.test(key) ? latinWords.has(key) : normalized.includes(key);
+      if (!matches) continue;
+      words.add(key);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
     byVerse.set(verse, words);
   }
 

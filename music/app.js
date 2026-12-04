@@ -32,17 +32,8 @@ function topicButton({ key, label, count }, showCount = false) {
 }
 
 function renderTopicDirectory() {
-  const primary = 8;
   $('lyricTopics').hidden = !lyricTopics.length;
-  $('featuredTopics').innerHTML = lyricTopics.slice(0, primary).map(topic => topicButton(topic, true)).join('');
-  $('moreTopics').innerHTML = lyricTopics.slice(primary).map(topic => topicButton(topic, true)).join('');
-  $('toggleTopics').hidden = lyricTopics.length <= primary;
-  $('toggleTopics').onclick = () => {
-    const visible = $('moreTopics').hidden;
-    $('moreTopics').hidden = !visible;
-    $('toggleTopics').setAttribute('aria-expanded', String(visible));
-    $('toggleTopics').textContent = visible ? '收合標籤' : '全部標籤';
-  };
+  $('topicDirectoryList').innerHTML = lyricTopics.map(topic => topicButton(topic, true)).join('');
 }
 
 function applyLyricTopic(button) {

@@ -27,7 +27,7 @@ html[lang="zh-Hans"] .title{line-height:1.65;font-synthesis:none}
 
 .lyric-directory {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: 0 17px;
   margin-top: 16px;
@@ -41,6 +41,19 @@ html[lang="zh-Hans"] .title{line-height:1.65;font-synthesis:none}
   color: #44625c;
 }
 .topic-links {display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px}
+.lyric-directory .topic-links {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: max-content;
+  justify-items: start;
+  gap: 0 14px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a9b9af transparent;
+  padding: 0 4px 6px;
+}
 .lyric-topic {
   display: inline-flex;
   align-items: baseline;
@@ -56,22 +69,6 @@ html[lang="zh-Hans"] .title{line-height:1.65;font-synthesis:none}
 .lyric-topic small {color: #647771; font: .67rem/1.2 Georgia, serif}
 .lyric-topic:hover, .lyric-topic[aria-pressed="true"] {text-decoration-color: #a17644}
 .lyric-topic[aria-pressed="true"] {font-weight: 600; color: #24463e}
-#toggleTopics {
-  min-height: 36px;
-  padding: 6px 0 6px 8px;
-  color: #435c6a;
-  font-size: .8rem;
-  text-decoration: underline;
-  text-underline-offset: .25em;
-}
-#moreTopics {
-  grid-column: 2 / -1;
-  max-height: min(240px, 42vh);
-  overflow-y: auto;
-  margin-top: 5px;
-  padding: 4px 8px 5px 0;
-  border-top: 1px solid var(--line);
-}
 
 #details {
   --detail-gutter: clamp(19px, 4.7vw, 49px);
@@ -287,9 +284,7 @@ html[lang="zh-Hans"] #details {
 }
 @media (max-width: 650px) {
   .song .external-listen{grid-column:1;grid-row:1 / 3}
-  .lyric-directory {grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; margin-top: 9px}
-  #featuredTopics, #moreTopics {grid-column: 1 / -1}
-  #toggleTopics {grid-column: 2; grid-row: 1}
-  .lyric-directory .topic-links {column-gap: 10px}
+  .lyric-directory {grid-template-columns: minmax(0, 1fr); margin-top: 9px}
+  .lyric-directory .topic-links {column-gap: 12px}
   .lyric-topic {min-height: 38px}
 }

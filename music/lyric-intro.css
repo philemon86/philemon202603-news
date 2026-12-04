@@ -1,0 +1,167 @@
+html.lyric-intro-playing {overflow: hidden}
+
+#lyricIntro {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: #191812;
+  color: #f7ecd7;
+  box-shadow: none;
+}
+#lyricIntro::backdrop {background: transparent; backdrop-filter: none}
+#lyricIntro[open] {animation: lyric-intro-exit 10s linear both}
+#lyricIntro::before, #lyricIntro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+#lyricIntro::before {
+  background: linear-gradient(153deg, transparent 63%, #792c20 63.12%, #792c20 75%, transparent 75.12%);
+  opacity: .66;
+}
+#lyricIntro::after {
+  background: repeating-linear-gradient(153deg, transparent 0 18px, #ffb48519 19px 20px);
+  mask-image: linear-gradient(115deg, transparent 45%, #000);
+}
+
+.lyric-intro-frame {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  height: 100%;
+  padding: max(16px, env(safe-area-inset-top)) max(clamp(18px, 4.2vw, 64px), env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(clamp(18px, 4.2vw, 64px), env(safe-area-inset-left));
+  border-block: 3px solid #d55a40;
+}
+.lyric-intro-masthead, .lyric-intro-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lyric-intro-masthead {
+  padding-bottom: 9px;
+  border-bottom: 1px solid #f7ecd754;
+}
+.lyric-intro-brand {
+  font: bold clamp(.7rem, 2.1vw, .95rem)/1.2 Georgia, serif;
+  letter-spacing: .18em;
+}
+#lyricIntroTitle {
+  margin: 0;
+  color: #ffd4ae;
+  font-size: clamp(.72rem, 2.2vw, .96rem);
+  font-weight: 600;
+  letter-spacing: .12em;
+  white-space: nowrap;
+}
+.lyric-intro-stage {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  min-height: 0;
+  width: min(100%, 1120px);
+  margin-inline: auto;
+  container-type: size;
+}
+.lyric-intro-cloud {
+  --type-unit: min(calc(83vw / var(--poster-width)), calc(72vh / var(--poster-height)));
+  display: grid;
+  gap: calc(1.05 * var(--type-unit));
+  width: 100%;
+  animation: lyric-intro-drift 9.4s cubic-bezier(.16,.67,.24,1) both;
+}
+@supports (width: 1cqw) {
+  .lyric-intro-cloud {
+    --type-unit: min(calc(100cqw / var(--poster-width)), calc(100cqh / var(--poster-height)));
+  }
+}
+.lyric-intro-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: calc(.58 * var(--type-unit));
+}
+.lyric-intro-row:nth-child(1), .lyric-intro-row:nth-child(4) {transform: translateX(-1.6cqw)}
+.lyric-intro-row:nth-child(2), .lyric-intro-row:nth-child(6) {transform: translateX(1.6cqw)}
+.lyric-intro-word {
+  display: block;
+  flex-shrink: 0;
+  font-family: "Philemon Serif TC", "Noto Serif TC", "Songti TC", PMingLiU, Georgia, serif;
+  font-weight: 650;
+  font-size: calc(var(--type-scale) * var(--type-unit));
+  letter-spacing: -.06em;
+  line-height: .99;
+  white-space: nowrap;
+  animation: lyric-intro-word .55s cubic-bezier(.2,.75,.3,1) var(--reveal-delay) both;
+}
+html[lang="zh-Hans"] .lyric-intro-word {
+  font-family: "Philemon Noto Serif SC", "Songti SC", SimSun, "Philemon Serif TC", serif;
+  font-weight: 500;
+}
+.lyric-intro-accent {color: #ff7853}
+.lyric-intro-actions {align-items: center}
+.lyric-intro-timer {
+  flex: 1;
+  height: 1px;
+  background: #f7ecd74c;
+}
+.lyric-intro-timer::after {
+  content: "";
+  display: block;
+  height: 2px;
+  background: #ff7853;
+  transform-origin: left;
+  animation: lyric-intro-progress 10s linear both;
+}
+.lyric-intro-skip {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 5px 11px;
+  border: 1px solid #f7ecd78c;
+  color: #f7ecd7;
+  font-size: .85rem;
+}
+.lyric-intro-skip:hover {background: #f7ecd7; color: #191812}
+
+@keyframes lyric-intro-exit {
+  0%, 93% {opacity: 1}
+  100% {opacity: 0}
+}
+@keyframes lyric-intro-drift {
+  from {transform: scale(.975)}
+  to {transform: scale(1)}
+}
+@keyframes lyric-intro-word {
+  from {opacity: 0; transform: translateY(.24em) skewX(-7deg)}
+  to {opacity: 1; transform: translateY(0) skewX(0)}
+}
+@keyframes lyric-intro-progress {
+  from {transform: scaleX(0)}
+  to {transform: scaleX(1)}
+}
+
+@media (max-width: 550px) and (orientation: portrait) {
+  .lyric-intro-cloud {gap: calc(1.55 * var(--type-unit))}
+  .lyric-intro-frame {gap: 8px}
+  .lyric-intro-masthead {min-height: 42px}
+  #lyricIntro::before {
+    background: linear-gradient(126deg, transparent 59%, #792c20 59.2%, #792c20 72%, transparent 72.2%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lyricIntro[open], #lyricIntro * {animation: none}
+}
