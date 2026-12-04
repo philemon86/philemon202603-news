@@ -305,3 +305,41 @@ html:has(.camp-student){background:#ede7da}
   clip-path:inset(50%);
   white-space:nowrap;
 }
+
+.camp-student .entry-panel {
+  padding: clamp(14px, 4vw, 24px);
+  border-top: 3px solid var(--green);
+}
+.camp-student .entry-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.camp-student .entry-title::before {
+  content: "";
+  flex: 0 0 13px;
+  height: 13px;
+  background: var(--gold);
+  clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%);
+}
+.camp-student .entry-heading { margin-bottom: 8px }
+.camp-student .entry-heading .entry-title { margin: 0 }
+.camp-student .google-signin:not(:empty) { margin: 14px 0 }
+.camp-student .browser-help {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.camp-student .browser-help .btn,
+.camp-student .entry-heading .btn {
+  padding: 7px 11px;
+  font-size: 13px;
+}
+.camp-student #copyCheckinState {
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+}
+.camp-student #copyCheckinState:empty { margin: 0 }
+.camp-student #check input:not([type="checkbox"]) { font-size: 16px }
+.camp-student #check .team.selected { outline-width: 2px }
