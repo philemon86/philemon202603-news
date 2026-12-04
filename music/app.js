@@ -122,11 +122,11 @@ function detail(song) {
   const keywords = lyricTopics.filter(topic => topics.has(topic.key)).slice(0, 8);
   content.innerHTML = `<div class="score-reading">${renderLyrics(song)}${renderScoreProfile(song)}</div>
     <aside class="detail-margin">
-    <details class="score-information"${matchMedia('(min-width: 721px)').matches ? ' open' : ''}>
-    <summary>樂譜資訊</summary>
+    <section class="score-information">
+    <h3>樂譜資訊</h3>
     <dl><dt>頁數</dt><dd>${song.pg} 頁</dd><dt>價格</dt><dd>NT$ ${song.pr}</dd></dl>
     ${song.s ? `<p class="note">此編制使用同曲共用試聽音訊（${esc(song.s)}）。</p>` : ''}
-    </details>
+    </section>
     ${keywords.length ? `<section class="detail-topics" aria-label="本曲歌詞標籤"><h3>本曲標籤</h3>
     <div class="topic-links">${keywords.map(topic => topicButton(topic)).join('')}</div></section>` : ''}
     </aside>`;

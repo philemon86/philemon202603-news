@@ -71,21 +71,27 @@ html[lang="zh-Hans"] .title{line-height:1.65;font-synthesis:none}
 .lyric-topic[aria-pressed="true"] {font-weight: 600; color: #24463e}
 
 #details {
-  --detail-gutter: clamp(19px, 4.7vw, 49px);
+  --detail-gutter: max(clamp(19px, 4.7vw, 49px), calc((100% - 1080px) / 2));
   --reading-paper: #faf7f0;
   --reading-ink: #233832;
   --reading-rule: #d9c9ae;
   --reading-accent: #87633d;
   --lyric-serif: "Philemon Serif TC", "Noto Serif TC", "Songti TC", PMingLiU, Georgia, serif;
-  width: min(896px, calc(100% - 30px));
-  max-height: calc(100dvh - 42px);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 9px;
+  border-radius: 0;
   background: var(--reading-paper);
   color: var(--reading-ink);
-  box-shadow: 0 24px 78px #162e36a8;
+  box-shadow: none;
 }
 html[lang="zh-Hans"] #details {
   --lyric-serif: "Philemon Noto Serif SC", "Songti SC", SimSun, "Philemon Serif TC", serif;
@@ -101,7 +107,7 @@ html[lang="zh-Hans"] #details {
   height: auto;
   max-width: none;
   margin: 0;
-  padding: 26px var(--detail-gutter) 24px;
+  padding: max(26px, env(safe-area-inset-top)) var(--detail-gutter) 24px;
   overflow: hidden;
   border: 0;
   border-bottom: 3px solid #ad8a56;
@@ -190,7 +196,7 @@ html[lang="zh-Hans"] #details {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 28px var(--detail-gutter) 50px;
+  padding: 28px var(--detail-gutter) max(50px, env(safe-area-inset-bottom));
 }
 #detailContent:focus-visible {outline-offset: -4px}
 .song-lyrics {min-width: 0}
@@ -272,11 +278,11 @@ html[lang="zh-Hans"] #details {
   border-left: 1px solid var(--reading-rule);
   color: #445a52;
 }
-.score-information summary {
+.score-information h3 {
+  margin: 0;
   font-weight: 600;
   font-size: .88rem;
   line-height: 1.5;
-  cursor: pointer;
 }
 #details .score-information dl {
   grid-template-columns: auto 1fr;
@@ -290,14 +296,12 @@ html[lang="zh-Hans"] #details {
 .detail-topics .lyric-topic {min-height: 32px; font-size: .8rem}
 
 @media (max-width: 720px) {
-  #details {width: calc(100% - 20px); max-height: calc(100dvh - 23px)}
-  #details .detail-heading {padding-block: 17px 14px}
+  #details .detail-heading {padding-block: max(17px, env(safe-area-inset-top)) 14px}
   #detailHeading {margin-block: 7px 3px}
   #detailByline {margin-top: 6px}
   #details .detail-actions {padding-block: 2px}
-  #detailContent {grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 21px 32px}
+  #detailContent {grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 21px max(32px, env(safe-area-inset-bottom))}
   .detail-margin {position: static; padding: 11px 0 0; border-left: 0; border-top: 1px solid var(--reading-rule)}
-  .score-information summary {min-height: 42px; padding: 10px 0}
   .detail-topics {margin-top: 4px}
 }
 @media (max-width: 650px) {
