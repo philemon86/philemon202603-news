@@ -5,8 +5,22 @@ const color=t=>{let c=TEAMS[t]||TEAMS['其他／未加入'];return `--team:${c[0
 const chip=t=>`<span class="chip" style="${color(t)}">${esc(t)}</span>`;
 let token='',serverDelta=0;
 function msg(s=''){ $('message').textContent=s;$('message').hidden=!s; }
-async function api(action,data={}){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),40000);let r,j;try{r=await fetch('/api/campcheck',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,action,data}),cache:'no-store',signal:controller.signal});j=await r.json();}catch(e){if(e.name==='AbortError')throw Error('伺服器回應逾時，請重新整理確認是否已報到，再重試。');throw Error('資料服務暫時無法連線，請重新整理後再試。');}finally{clearTimeout(timer);}if(r.status===401&&['status','checkin'].includes(action)){sessionStorage.removeItem('campcheck_token');token='';$('login').hidden=false;['check','ticket','dashboard'].forEach(k=>{if($(k))$(k).hidden=true;});}if(!j.ok)throw Object.assign(Error(j.error||'操作失敗'),{status:r.status});if(j.serverNow)serverDelta=j.serverNow-Date.now();return j;}
-async function startGoogle(cb){try{const r=await fetch('/api/campcheck',{cache:'no-store'}),j=await r.json();if(!j.clientId)throw Error(j.error||'Google 登入尚未設定');for(let i=0;i<50&&!window.google?.accounts?.id;i++)await new Promise(r=>setTimeout(r,100));if(!window.google?.accounts?.id)throw Error('無法載入 Google 登入，請使用 Safari 或 Chrome');google.accounts.id.initialize({client_id:j.clientId,callback:async res=>{token=res.credential;try{await cb();}catch(e){msg(e.message);}finally{token='';}}});google.accounts.id.renderButton($('google'),{theme:'outline',size:'large',text:'signin_with',locale:'zh-TW'});}catch(e){msg(e.message);}}
+async function api(action,data={},timeout=40000){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);let r,j;try{r=await fetch('/api/campcheck',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,action,data}),cache:'no-store',signal:controller.signal});j=await r.json();}catch(e){if(e.name==='AbortError')throw Error('伺服器回應逾時，請重新整理確認是否已報到，再重試。');throw Error('資料服務暫時無法連線，請重新整理後再試。');}finally{clearTimeout(timer);}if(r.status===401&&['status','checkin'].includes(action)){token='';$('login').hidden=false;['check','ticket','dashboard'].forEach(k=>{if($(k))$(k).hidden=true;});}if(!j.ok)throw Object.assign(Error(j.error||'操作失敗'),{status:r.status});if(j.serverNow)serverDelta=j.serverNow-Date.now();return j;}
+async function startGoogle(onCredential){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),7000);
+  try{
+    const response=await fetch('/api/campcheck',{cache:'no-store',signal:controller.signal});
+    const {clientId}=await response.json();
+    if(!response.ok||!clientId)throw Error('Google 登入設定暫時無法取得');
+    for(let i=0;i<40&&!window.google?.accounts?.id;i++)await new Promise(resolve=>setTimeout(resolve,100));
+    if(!window.google?.accounts?.id)throw Error('Google 登入按鈕無法載入，請用 Safari 或 Chrome 開啟');
+    google.accounts.id.initialize({client_id:clientId,callback:res=>onCredential(res.credential)});
+    google.accounts.id.renderButton($('google'),{theme:'outline',size:'large',text:'signin_with',locale:'zh-TW'});
+  }finally{
+    clearTimeout(timeout);
+  }
+}
 async function logout(){try{await api('studentLogout');token='';window.google?.accounts?.id?.disableAutoSelect();location.reload();}catch(e){msg(e.message);}}
 
 const AM_LEADERS={1:'黃琮道大哥',2:'呂昕雅大姊',3:'林彤穎大姊'};
