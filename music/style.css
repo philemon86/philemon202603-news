@@ -70,6 +70,8 @@ html[lang="zh-Hans"] .title{line-height:1.65;font-synthesis:none}
 .lyric-topic:hover, .lyric-topic[aria-pressed="true"] {text-decoration-color: #a17644}
 .lyric-topic[aria-pressed="true"] {font-weight: 600; color: #24463e}
 
+.song {cursor: pointer}
+
 #details {
   --detail-gutter: max(clamp(19px, 4.7vw, 49px), calc((100% - 1080px) / 2));
   --reading-paper: #faf7f0;
