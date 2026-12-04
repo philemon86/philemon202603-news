@@ -125,3 +125,23 @@ html:has(.camp-student) { background:#e9e3d6 }
   .camp-student #roster[data-view="team"]{grid-template-columns:repeat(2,minmax(0,1fr))}
   .camp-student .allocation{grid-template-columns:1fr}
 }
+
+@media(min-width:800px){
+  .camp-student{width:min(calc(100% - 48px),1120px);font-size:15px}
+  .camp-student .header-inner{padding-inline:28px}
+  .camp-student .brand h1{font-size:21px}
+  .camp-student main{max-width:none;padding:24px 28px 32px}
+  .camp-student #login,.camp-student #check{max-width:620px;margin-inline:auto}
+  .camp-student .ticket-overview,.camp-student .ticket-schedule{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:18px;
+    align-items:start;
+  }
+  .camp-student .ticket-overview .afternoon-card{min-height:144px}
+  .camp-student .subhead h2{font-size:18px}
+  .camp-student .tabs button{font-size:14px}
+  .camp-student #roster[data-view="team"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .camp-student .roster-tile summary{min-height:76px;padding:10px 12px}
+  .camp-student .allocation article{padding:13px;font-size:14px}
+}
