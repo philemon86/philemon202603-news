@@ -193,3 +193,72 @@ html:has(.camp-student) { background:#e9e3d6 }
 .camp-student .ig-tile::before{content:"";position:absolute;inset:3px;border:1px solid #fff8;pointer-events:none}
 .camp-student .ig-tile svg{width:23px;height:23px}
 .camp-student .ig-tile:hover{filter:brightness(1.15)}
+
+/* Glazed tiles identify teams without filling the entire roster row. */
+html:has(.camp-student){background:#ede7da}
+.camp-student{--ivory:#fffdf7;--line:#dcd2bc;--muted:#766f60;width:min(100%,860px)}
+.camp-student .appheader{background:#fff9eb}
+.camp-student .mosaic{
+  height:6px;
+  background:repeating-linear-gradient(90deg,#ebe0c8 0 2px,var(--green) 2px 5px,#ebe0c8 5px 10px,var(--gold) 10px 13px,#ebe0c8 13px 16px);
+  border-block:1px solid #ebe0c8;
+}
+.camp-student .ticket-overview{border:1px solid var(--line);border-top:3px solid var(--green)}
+.camp-student .ticket-overview .success,.camp-student .ticket-meta{padding:14px 16px}
+.camp-student .ticket-meta{border-top:1px solid #ebe3d1;background:#fcf8ee}
+.camp-student .ticket-overview .afternoon-card{border:0;padding:0 0 8px}
+.camp-student .success #personTeam .chip{border-radius:0}
+.camp-student #participants{border:1px solid var(--line);background:var(--ivory);padding:14px}
+.camp-student progress{height:8px}
+.camp-student progress::-webkit-progress-value{background:var(--green)}
+.camp-student progress::-moz-progress-bar{background:var(--green)}
+.camp-student .search-box{position:relative}
+.camp-student .search-box input{padding-right:44px}
+.camp-student #clearSearch{position:absolute;right:2px;bottom:2px;width:40px;height:40px;border:0;background:transparent;color:var(--muted);font-size:20px}
+.camp-student #roster[data-view="team"]{grid-template-columns:1fr;gap:10px}
+.camp-student .roster-tile{border-color:var(--line);background:var(--ivory)}
+.camp-student .roster-tile[open]{border-color:var(--gold)}
+.camp-student .roster-tile summary{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:60px;
+  padding:9px 12px;
+  background:var(--ivory);
+  color:var(--ink);
+  cursor:pointer;
+  list-style:none;
+}
+.camp-student .roster-tile summary::-webkit-details-marker{display:none}
+.camp-student .roster-tile summary:hover{background:#faf4e6}
+.camp-student .roster-tile summary::after{content:none}
+.camp-student .glazed-tile{
+  position:relative;
+  flex:0 0 44px;
+  height:44px;
+  background:var(--team);
+  color:var(--fg);
+}
+.camp-student .glazed-tile::before{position:absolute;content:"";inset:3px;border:1px solid currentColor;opacity:.48}
+.camp-student .glazed-tile::after{
+  position:absolute;content:"";inset:8px;
+  background:radial-gradient(circle,#e5c782 0 9%,transparent 10%),currentColor;
+  clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);
+  opacity:.87;
+}
+.camp-student .team-summary{flex:1;min-width:0}
+.camp-student .team-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}
+.camp-student .team-title small{margin:0;padding:0;color:var(--muted);font-size:11px;font-weight:400}
+.camp-student .mini-progress{display:block;height:5px;margin-top:5px;background:#ebe3d1}
+.camp-student .mini-progress i{display:block;height:100%;background:var(--green)}
+.camp-student .roster-count{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;white-space:nowrap;font-size:12px;color:#6e5637;font-variant-numeric:tabular-nums}
+.camp-student .roster-arrow::before{content:"▸ 名單";font-size:10px}
+.camp-student .roster-tile[open] .roster-arrow::before{content:"▾ 收合"}
+.camp-student .roster-tile .person{background:#fdfaf2}
+.camp-student .check-pill{flex:none;padding:3px 7px;border:1px solid var(--line);background:var(--paper);color:var(--muted);font-size:11px}
+.camp-student .check-pill.checked{background:#e7ede6;color:var(--green);border-color:#8da59a}
+@media(min-width:641px){
+  .camp-student .ticket-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;align-items:stretch}
+  .camp-student .ticket-meta{border-top:0;border-left:1px solid #ebe3d1}
+  .camp-student #roster[data-view="team"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

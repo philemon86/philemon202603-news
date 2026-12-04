@@ -39,6 +39,7 @@ function updateClock(){
 }
 function renderRoster(){
   const query=$('search').value.trim().toLowerCase();
+  $('clearSearch').hidden=!$('search').value;
   const openGroups=new Set(Array.from($('roster').querySelectorAll('details[open]'),group=>group.dataset.key));
   const groups=new Map();
   const checkedCount=roster.filter(person=>person.checked).length;
@@ -67,12 +68,22 @@ function renderRoster(){
     const checked=members.filter(person=>person.checked).length;
     const label=filter==='team'?key:key==='staff'?'大哥姊':key==='0'?'待分配':
       '第 '+key+' 組｜'+((filter==='am'?AM_LEADERS:PM_LABELS)[key]||'');
-    const tileColor=filter==='team'?color(key):'';
+    const byTeam=filter==='team';
+    const tileColor=byTeam?color(key):'';
     const open=query||openGroups.has(filter+':'+key)||key===mine&&!$('roster').querySelector('details[data-key^="'+filter+':"]');
+    const group=members[0].am;
+    const groupLabel=byTeam&&key!=='大哥姊'&&group&&members.every(person=>person.am===group)
+      ? '<small>上午第 '+esc(group)+' 組</small>' : '';
+    const progress=Math.round(checked*100/members.length);
+    const summary=byTeam
+      ? '<span class="glazed-tile" aria-hidden="true"></span><span class="team-summary"><span class="team-title"><strong>'+esc(label)+'</strong>'+groupLabel+'</span>'
+        +'<span class="mini-progress" aria-hidden="true"><i style="width:'+progress+'%"></i></span></span>'
+      : '<strong>'+esc(label)+'</strong>';
     return '<details class="roster-tile" data-key="'+esc(filter+':'+key)+'" '+(open?'open':'')+'>'
-      +'<summary style="'+tileColor+'"><strong>'+esc(label)+'</strong><small>已報到 '+checked+' / '+members.length+' 人</small></summary>'
-      +visible.map(person=>'<div class="person"><div>'+esc(person.name)+' '+(filter==='team'?'':chip(person.team))
-        +'</div><small class="muted">'+(person.checked?'✓ 已報到':'尚未報到')+(person.role?'・'+esc(person.role):'')+'</small></div>').join('')
+      +'<summary style="'+tileColor+'">'+summary+'<span class="roster-count" aria-label="已報到 '+checked+' / '+members.length+' 人">'+checked+' / '+members.length+'<span class="roster-arrow" aria-hidden="true"></span></span></summary>'
+      +visible.map(person=>'<div class="person"><div><strong>'+esc(person.name)+'</strong> '+(byTeam?'':chip(person.team))
+        +(person.role?'<small class="muted">'+esc(person.role)+'</small>':'')
+        +'</div><span class="check-pill'+(person.checked?' checked':'')+'">'+(person.checked?'✓ 已報到':'尚未報到')+'</span></div>').join('')
       +'</details>';
   }).join('')||'<p class="muted">目前沒有符合條件的夥伴</p>';
 }
@@ -92,7 +103,13 @@ async function status(){
 }
 $('teams').innerHTML=Object.keys(TEAMS).filter(t=>t!=='大哥姊').map(t=>`<button type="button" class="team" data-team="${esc(t)}" style="${color(t)}" aria-pressed="false">${esc(t)}</button>`).join('');$('teams').addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(onsite&&selected!==b.dataset.team)$('cancelOnsite').click();selected=b.dataset.team;document.querySelectorAll('.team').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b?'true':'false');});});
 $('submit').onclick=async()=>{if(busy)return;busy=true;$('submit').disabled=true;$('submit').textContent='報到處理中，請稍候…';msg();try{let j=await api('checkin',{name:$('name').value,team:$('staffCheck').checked?'大哥姊':selected,code:sessionStorage.getItem('campcheck_code')||'',onsite,school:$('school').value,major:$('major').value});if(j.onsiteRequired&&$('staffCheck').checked){msg('大哥姊名單找不到這個姓名，請核對姓名或洽活動同工。');return;}if(j.onsiteRequired){onsite=true;$('onsite').hidden=false;$('submit').textContent='現場加入並報到';}else{show(j);sessionStorage.removeItem('campcheck_code');}}catch(e){msg(e.message);$('message').scrollIntoView({block:'center',behavior:'smooth'});}finally{busy=false;$('submit').disabled=false;$('submit').textContent=onsite?'現場加入並報到':'完成報到';}};
-$('cancelOnsite').onclick=()=>{onsite=false;$('onsite').hidden=true;$('submit').textContent='完成報到';};$('name').addEventListener('input',()=>{if(onsite)$('cancelOnsite').click();});$('switch').onclick=$('logout').onclick=logout;$('refresh').onclick=()=>status().catch(e=>msg(e.message));$('search').oninput=renderRoster;$('tabs').onclick=e=>{let b=e.target.closest('button');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('#tabs button').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b?'true':'false');});renderRoster();};setInterval(updateClock,1000);setInterval(()=>{if(me&&!document.hidden)status().catch(e=>msg(e.message));},30000);status().catch(e=>{msg(e.message);googleLogin();});
+$('cancelOnsite').onclick=()=>{onsite=false;$('onsite').hidden=true;$('submit').textContent='完成報到';};$('name').addEventListener('input',()=>{if(onsite)$('cancelOnsite').click();});$('switch').onclick=$('logout').onclick=logout;$('refresh').onclick=()=>status().catch(e=>msg(e.message));$('search').oninput=renderRoster;
+$('clearSearch').onclick=()=>{
+  $('search').value='';
+  $('search').focus();
+  renderRoster();
+};
+$('tabs').onclick=e=>{let b=e.target.closest('button');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('#tabs button').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b?'true':'false');});renderRoster();};setInterval(updateClock,1000);setInterval(()=>{if(me&&!document.hidden)status().catch(e=>msg(e.message));},30000);status().catch(e=>{msg(e.message);googleLogin();});
 
 $('staffCheck').onchange=()=>{
   $('teams').hidden=$('staffCheck').checked;
