@@ -33,41 +33,33 @@
   }
 
   // ======================================================================
-  // 1. 純圖示試聽開關：短按切換，長按 (>= 350ms) 顯示「開啟試聽 / 關閉試聽」
+  // 1. 音效設定與曲目試聽開關
   // ======================================================================
+  const soundControl = $('soundControl');
+  const soundButton = $('soundMenuButton');
+  const soundPanel = $('soundPanel');
   const auditionBtn = $('auditionSwitch');
-  const auditionTooltip = $('auditionTooltip');
-  let longPressTimer = null;
-  let longPressTriggered = false;
-  let tooltipHideTimer = null;
 
-  function updateAuditionVisual() {
-    auditionBtn.setAttribute('aria-checked', String(auditionEnabled));
-    $('auditionIconOn').toggleAttribute('hidden', !auditionEnabled);
-    $('auditionIconOff').toggleAttribute('hidden', auditionEnabled);
+  function setSoundPanel(open) {
+    soundPanel.hidden = !open;
+    soundButton.setAttribute('aria-expanded', String(open));
   }
 
-  function showAuditionTooltip(autoHideMs = 0) {
-    auditionTooltip.textContent = auditionEnabled ? '曲目試聽已開啟' : '曲目試聽已關閉';
-    auditionTooltip.classList.add('is-visible');
-    clearTimeout(tooltipHideTimer);
-    if (autoHideMs > 0) {
-      tooltipHideTimer = setTimeout(() => {
-        auditionTooltip.classList.remove('is-visible');
-      }, autoHideMs);
+  soundButton.addEventListener('click', () => setSoundPanel(soundPanel.hidden));
+  document.addEventListener('pointerdown', event => {
+    if (!soundPanel.hidden && !soundControl.contains(event.target)) setSoundPanel(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !soundPanel.hidden) {
+      setSoundPanel(false);
+      soundButton.focus();
     }
-  }
+  });
 
-  function hideAuditionTooltip() {
-    clearTimeout(tooltipHideTimer);
-    auditionTooltip.classList.remove('is-visible');
-  }
-
-  function setAuditionEnabled(nextState) {
-    auditionEnabled = nextState;
-    updateAuditionVisual();
+  auditionBtn.addEventListener('click', () => {
+    auditionEnabled = !auditionEnabled;
+    auditionBtn.setAttribute('aria-checked', String(auditionEnabled));
     if (!auditionEnabled) {
-      // 關閉試聽：立刻停止任何播放中的歌曲並隱藏播放器
       clearTimeout(pluckPlayTimer);
       request++;
       audio.pause();
@@ -75,74 +67,64 @@
       $('playerBar').classList.remove('is-active');
     }
     syncUI();
-    showAuditionTooltip(1150);
-  }
-
-  auditionBtn.addEventListener('pointerdown', (e) => {
-    if (e.button && e.button !== 0) return;
-    longPressTriggered = false;
-    clearTimeout(longPressTimer);
-    longPressTimer = setTimeout(() => {
-      longPressTriggered = true;
-      showAuditionTooltip(0);
-    }, 350);
   });
 
-  const endAuditionPress = () => {
-    clearTimeout(longPressTimer);
-    if (longPressTriggered) {
-      clearTimeout(tooltipHideTimer);
-      tooltipHideTimer = setTimeout(hideAuditionTooltip, 450);
+  // ======================================================================
+  // 2. 觸碰樂器錄音
+  // ======================================================================
+  const SAMPLE_KEYS = [45, 48, 51, 54, 57, 60, 63, 66, 69];
+  const WAVE_BANKS = {
+    organ: {
+      url: 'audio/church-organ.mp3?v=b5938fdc6d', keys: SAMPLE_KEYS, slot: 1.90, duration: 1.74,
+      levels: [.28, .15, .11], delays: [0, .011, .022]
+    },
+    piano: {
+      url: 'audio/salamander-soft.mp3?v=4c4210c24d', keys: SAMPLE_KEYS, slot: 2.25, duration: 2.12,
+      levels: [.38, .16, .11], delays: [0, .018, .040]
+    },
+    guitar: {
+      url: 'audio/classical-guitar.mp3?v=4c09ffb296', keys: [45, 48, 50, 54, 57, 60, 63, 66, 69], slot: 2.10, duration: 1.97,
+      levels: [.36, .17, .12], delays: [0, .025, .049]
     }
   };
-
-  auditionBtn.addEventListener('pointerup', endAuditionPress);
-  auditionBtn.addEventListener('pointercancel', endAuditionPress);
-  auditionBtn.addEventListener('pointerleave', () => {
-    clearTimeout(longPressTimer);
-    if (longPressTriggered) hideAuditionTooltip();
-  });
-
-  auditionBtn.addEventListener('click', (e) => {
-    if (longPressTriggered) {
-      e.preventDefault();
-      longPressTriggered = false;
-      return;
-    }
-    setAuditionEnabled(!auditionEnabled);
-  });
-
-  auditionBtn.addEventListener('contextmenu', (e) => e.preventDefault());
-
-  // ======================================================================
-  // 2. 波浪鋼琴音效
-  // ======================================================================
-  // Salamander Grand Piano V3, Alexander Holm (CC BY 3.0).
-  const PIANO_URL = 'audio/salamander-soft.mp3?v=4c4210c24d';
-  const SAMPLE_SLOT = 2.25;
-  const SAMPLE_LENGTH = 2.12;
-  const SAMPLE_KEYS = [45, 48, 51, 54, 57, 60, 63, 66, 69];
   // Melody, bass and harmony notes from a shared set of D-major voicings.
   const OCEAN_CHORDS = [
     [50, 45, 54], [52, 47, 55], [54, 50, 57],
     [57, 50, 54], [59, 47, 50], [62, 45, 54],
     [64, 45, 61], [66, 50, 57], [69, 50, 54]
   ];
-  let audioCtx;
-  let pianoOutput;
-  let pianoLoad;
-  let pianoDecode;
-  let pianoBuffer;
-  let latestPianoHit = 0;
-  const pianoVoices = new Set();
-
-  function setPianoVolume() {
-    if (pianoOutput) {
-      pianoOutput.gain.setTargetAtTime(audio.muted ? 0 : audio.volume, audioCtx.currentTime, .015);
-    }
+  let instrument = 'organ';
+  try {
+    const saved = localStorage.getItem('tjc-wave-instrument');
+    if (Object.hasOwn(WAVE_BANKS, saved)) instrument = saved;
+  } catch {}
+  const waveOptions = [...soundPanel.querySelectorAll('[data-wave-instrument]')];
+  for (const button of waveOptions) {
+    button.setAttribute('aria-pressed', String(button.dataset.waveInstrument === instrument));
+    button.addEventListener('click', () => chooseInstrument(button.dataset.waveInstrument));
   }
 
-  audio.addEventListener('volumechange', setPianoVolume);
+  let audioCtx;
+  let waveOutput;
+  let latestWaveHit = 0;
+  const waveVoices = new Set();
+
+  function chooseInstrument(name) {
+    if (instrument !== name) {
+      instrument = name;
+      latestWaveHit++;
+      for (const voice of waveVoices) fadeVoice(voice);
+      try { localStorage.setItem('tjc-wave-instrument', name); } catch {}
+      for (const button of waveOptions) {
+        button.setAttribute('aria-pressed', String(button.dataset.waveInstrument === name));
+      }
+    }
+    playWaveChord(0, .40, true);
+  }
+
+  audio.addEventListener('volumechange', () => {
+    waveOutput?.gain.setTargetAtTime(audio.muted ? 0 : audio.volume, audioCtx.currentTime, .015);
+  });
 
   function ensureAudioCtx() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -150,9 +132,9 @@
     try {
       if (!audioCtx || audioCtx.state === 'closed') {
         audioCtx = new Ctx();
-        pianoOutput = audioCtx.createGain();
-        pianoOutput.gain.value = audio.muted ? 0 : audio.volume;
-        pianoOutput.connect(audioCtx.destination);
+        waveOutput = audioCtx.createGain();
+        waveOutput.gain.value = audio.muted ? 0 : audio.volume;
+        waveOutput.connect(audioCtx.destination);
       }
       if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
       return audioCtx;
@@ -161,95 +143,102 @@
     }
   }
 
-  function loadPiano() {
-    if (!pianoLoad) {
-      pianoLoad = fetch(PIANO_URL).then(response => {
-        if (!response.ok) throw new Error('Piano sample unavailable');
+  function loadWaveBank(bank) {
+    if (!bank.load) {
+      bank.load = fetch(bank.url).then(response => {
+        if (!response.ok) throw new Error('Wave sample unavailable');
         return response.arrayBuffer();
       }).catch(() => {
-        pianoLoad = null;
+        bank.load = null;
         return null;
       });
     }
-    return pianoLoad;
+    return bank.load;
   }
 
-  function preparePiano(ctx) {
-    if (!pianoDecode && !pianoBuffer) {
-      pianoDecode = loadPiano()
-        .then(bytes => bytes && ctx.decodeAudioData(bytes.slice(0)))
-        .then(buffer => { pianoBuffer = buffer; })
-        .catch(() => { pianoLoad = null; })
-        .finally(() => { pianoDecode = null; });
+  function prepareWaveBank(ctx, bank) {
+    if (!bank.decode && !bank.buffer) {
+      bank.decode = loadWaveBank(bank)
+        .then(bytes => bytes && ctx.decodeAudioData(bytes))
+        .then(buffer => { bank.buffer = buffer; })
+        .catch(() => {})
+        .finally(() => {
+          bank.decode = null;
+          bank.load = null;
+        });
     }
-    return pianoDecode;
+    return bank.decode;
   }
 
-  function warmPiano() {
-    if (!navigator.connection?.saveData) {
-      if (window.requestIdleCallback) window.requestIdleCallback(loadPiano, { timeout: 1200 });
-      else setTimeout(loadPiano, 250);
-    }
+  function warmWaveBank() {
+    if (navigator.connection?.saveData) return;
+    const loadSelected = () => {
+      const bank = WAVE_BANKS[instrument];
+      if (!bank.buffer) loadWaveBank(bank);
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(loadSelected, { timeout: 1200 });
+    else setTimeout(loadSelected, 250);
   }
 
-  if (document.readyState === 'complete') warmPiano();
-  else window.addEventListener('load', warmPiano, { once: true });
+  if (document.readyState === 'complete') warmWaveBank();
+  else window.addEventListener('load', warmWaveBank, { once: true });
 
-  function unlockPiano() {
+  function unlockWaveSound() {
     if (audio.muted || !audio.volume) return;
     const ctx = ensureAudioCtx();
-    if (ctx) preparePiano(ctx);
+    if (ctx) prepareWaveBank(ctx, WAVE_BANKS[instrument]);
   }
 
-  function playPianoVoice(ctx, key, when, level) {
+  function fadeVoice(voice) {
+    const now = audioCtx.currentTime;
+    voice.gain.gain.setTargetAtTime(0, now, .012);
+    voice.source.stop(now + .055);
+    waveVoices.delete(voice);
+  }
+
+  function playWaveVoice(ctx, bank, key, when, level) {
     let index = 0;
-    for (let i = 1; i < SAMPLE_KEYS.length; i++) {
-      if (Math.abs(key - SAMPLE_KEYS[i]) < Math.abs(key - SAMPLE_KEYS[index])) index = i;
+    for (let i = 1; i < bank.keys.length; i++) {
+      if (Math.abs(key - bank.keys[i]) < Math.abs(key - bank.keys[index])) index = i;
     }
-    if (pianoVoices.size >= 8) {
-      const oldest = pianoVoices.values().next().value;
-      oldest.gain.gain.setTargetAtTime(0, ctx.currentTime, .012);
-      oldest.source.stop(ctx.currentTime + .055);
-      pianoVoices.delete(oldest);
-    }
+    if (waveVoices.size >= 8) fadeVoice(waveVoices.values().next().value);
 
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
-    source.buffer = pianoBuffer;
-    source.playbackRate.value = 2 ** ((key - SAMPLE_KEYS[index]) / 12);
+    source.buffer = bank.buffer;
+    source.playbackRate.value = 2 ** ((key - bank.keys[index]) / 12);
     gain.gain.value = level;
     source.connect(gain);
-    gain.connect(pianoOutput);
+    gain.connect(waveOutput);
     const voice = { source, gain };
     source.onended = () => {
-      pianoVoices.delete(voice);
+      waveVoices.delete(voice);
       source.disconnect();
       gain.disconnect();
     };
-    source.start(when, index * SAMPLE_SLOT, SAMPLE_LENGTH);
-    pianoVoices.add(voice);
+    source.start(when, index * bank.slot, bank.duration);
+    waveVoices.add(voice);
   }
 
-  function playPianoChord(tone, strength, chord) {
+  function playWaveChord(tone, strength, chord) {
     if (audio.muted || !audio.volume) return;
     const ctx = ensureAudioCtx();
     if (!ctx) return;
-    const hit = ++latestPianoHit;
+    const bank = WAVE_BANKS[instrument];
+    const hit = ++latestWaveHit;
     const touchedAt = performance.now();
     const play = () => {
-      if (!pianoBuffer || hit !== latestPianoHit || audio.muted || !audio.volume ||
+      if (!bank.buffer || hit !== latestWaveHit || audio.muted || !audio.volume ||
           document.hidden || performance.now() - touchedAt > 650) return;
-      const [lead, bass, harmony] = OCEAN_CHORDS[tone];
+      const keys = OCEAN_CHORDS[tone];
       const when = ctx.currentTime + .008;
       const level = (.68 + strength * .32) * (isPlaying() ? .66 : 1);
-      playPianoVoice(ctx, lead, when, level * .38);
-      if (chord) {
-        playPianoVoice(ctx, bass, when + .018, level * .16);
-        playPianoVoice(ctx, harmony, when + .040, level * .11);
+      for (let i = 0; i < (chord ? keys.length : 1); i++) {
+        playWaveVoice(ctx, bank, keys[i], when + bank.delays[i], level * bank.levels[i]);
       }
     };
-    if (pianoBuffer) play();
-    else preparePiano(ctx)?.then(play);
+    if (bank.buffer) play();
+    else prepareWaveBank(ctx, bank)?.then(play);
   }
 
   const isPlaying = () => auditionEnabled && !audio.paused && !audio.ended;
@@ -408,7 +397,7 @@
       width += type.advance;
       return glyph;
     });
-    const stream = { glyphs, width, size: FEATURED_SCORE.test(song.id) ? 1.23 : 1 };
+    const stream = { glyphs, width, size: FEATURED_SCORE.test(song.id) ? 1.30 : 1 };
     glyphCache.set(song.id, stream);
     return stream;
   }
@@ -449,7 +438,7 @@
 
   function pluck(row, x, y, strength, chord = false) {
     const tone = wrap(row, OCEAN_CHORDS.length);
-    playPianoChord(tone, strength, chord);
+    playWaveChord(tone, strength, chord);
     const now = performance.now();
     disturb(x, y, 3 + strength * 3, now);
     window.__injectOceanRipple?.(x, y, .4 + strength * .4);
@@ -525,7 +514,7 @@
 
   stringsCanvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.isPrimary) return;
-    unlockPiano();
+    unlockWaveSound();
     const { clientX: x, clientY: y, pointerId } = event;
     const now = performance.now();
     scrollVel = 0;
@@ -817,6 +806,7 @@
   function computeFilteredWithMatches() {
     const terms = searchTerms();
     const selectedPrice = $('price').value;
+    const order = $('sort').value;
     const results = [];
     for (const s of data) {
       if (!(filter === 'all' || (filter === 'ranking' ? s.v === 'P' : canListen(s)))) continue;
@@ -829,14 +819,23 @@
       results.push({ song: s, match });
     }
 
-    const baseCompare = (a, b) =>
-      filter === 'ranking'
-        ? (ranking.rows.find((r) => r.id === b.song.id)?.count || 0) - (ranking.rows.find((r) => r.id === a.song.id)?.count || 0) || a.song.id.localeCompare(b.song.id, undefined, { numeric: true })
-        : $('sort').value === 'price'
-          ? (scorePrice(a.song) ?? Number.MAX_SAFE_INTEGER) - (scorePrice(b.song) ?? Number.MAX_SAFE_INTEGER)
-          : $('sort').value === 'pages'
-            ? a.song.pg - b.song.pg
-            : a.song.id.localeCompare(b.song.id, undefined, { numeric: true });
+    const earlyCode = /^H(?:[1-9]\d?|100)(?:-|$)/;
+    function baseCompare({ song: a }, { song: b }) {
+      const byCode = () => a.id.localeCompare(b.id, undefined, { numeric: true });
+      if (filter === 'ranking') {
+        const plays = id => ranking.rows.find(row => row.id === id)?.count || 0;
+        return plays(b.id) - plays(a.id) || byCode();
+      }
+      if (order === 'price') {
+        return (scorePrice(a) ?? Number.MAX_SAFE_INTEGER) - (scorePrice(b) ?? Number.MAX_SAFE_INTEGER);
+      }
+      if (order === 'pages') return a.pg - b.pg;
+      if (order === 'sequence') {
+        const earlierBatch = Number(earlyCode.test(a.id)) - Number(earlyCode.test(b.id));
+        if (earlierBatch) return earlierBatch;
+      }
+      return byCode();
+    }
 
     results.sort((a, b) => (a.match.tier - b.match.tier) || baseCompare(a, b));
     return { results, terms };
@@ -1011,10 +1010,10 @@
   async function play(s, newQueue = true) {
     if (!s || s.v !== 'P') return;
     if (!auditionEnabled) {
-      auditionBtn.classList.remove('is-pulsing');
-      void auditionBtn.offsetWidth;
-      auditionBtn.classList.add('is-pulsing');
-      showQuietToast('曲目試聽已關閉，請使用上方開關。');
+      soundButton.classList.remove('is-pulsing');
+      void soundButton.offsetWidth;
+      soundButton.classList.add('is-pulsing');
+      showQuietToast('曲目試聽已關閉，請在上方音效設定開啟。');
       return;
     }
     if (current?.id === s.id) {
@@ -1159,6 +1158,7 @@
 
   // 事件綁定
   const openDrawer = () => {
+    setSoundPanel(false);
     if (!$('filterDrawer').open) $('filterDrawer').showModal();
   };
   $('openFilterDrawer').onclick = openDrawer;
@@ -1248,7 +1248,7 @@
   function resetAll() {
     filter = 'all';
     ['search', 'author', 'price'].forEach((id) => { $(id).value = ''; });
-    $('sort').value = 'code';
+    $('sort').value = 'sequence';
     refreshList();
   }
 
@@ -1284,7 +1284,6 @@
 
   $('rankingPeriod').onchange = () => loadRanking();
 
-  updateAuditionVisual();
   renderTopicDirectory();
   refreshList();
   loadRanking();

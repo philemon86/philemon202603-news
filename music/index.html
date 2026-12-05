@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=0d2bfa8949">
+  <link rel="stylesheet" href="style.css?v=afbeacd87c">
   <link rel="stylesheet" href="lyric-intro.css?v=3f9a328854">
 </head>
 <body>
@@ -27,30 +27,35 @@
   </div>
 
   <!-- Layer 2: 60fps 純歌詞弧線波浪 × 順流微轉 × 無白線撥弦互動 Canvas -->
-  <canvas id="stringsCanvas" aria-label="觸碰歌詞波浪可彈奏鋼琴音"></canvas>
+  <canvas id="stringsCanvas" aria-label="觸碰歌詞波浪可彈奏樂器音效"></canvas>
 
   <!-- 極淨懸浮液態玻璃頂欄 -->
   <header class="site-header">
     <button type="button" class="brand" id="brandResetBtn" title="回到水面起點">TJC MUSIC</button>
 
     <div class="header-right">
-      <!-- 純圖示試聽開關（不顯示名稱；短按切換、長按顯示「開啟試聽 / 關閉試聽」） -->
-      <div class="audition-switch-wrap">
-        <button type="button" class="audition-switch" id="auditionSwitch" role="switch" aria-checked="true" aria-label="曲目試聽">
-          <span class="audition-knob" aria-hidden="true">
-          <svg id="auditionIconOn" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 18V5l10-2v13"/>
-            <circle cx="6.5" cy="18" r="2.5"/>
-            <circle cx="16.5" cy="16" r="2.5"/>
+      <div id="soundControl">
+        <button type="button" class="sound-menu-button" id="soundMenuButton" aria-expanded="false" aria-controls="soundPanel" aria-label="音效設定" title="音效設定">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 17V5l9-2v12M12 21l2.5 2.5L17 21"/>
+            <circle cx="6.5" cy="17" r="2.5"/>
+            <circle cx="15.5" cy="15" r="2.5"/>
           </svg>
-          <svg id="auditionIconOff" viewBox="0 0 24 24" aria-hidden="true" hidden>
-            <path d="M9 18V9.5M9 5l10-2v9.5"/>
-            <circle cx="6.5" cy="18" r="2.5"/>
-            <path d="M3 3l18 18"/>
-          </svg>
-          </span>
         </button>
-        <span class="audition-tooltip" id="auditionTooltip" role="status" aria-live="polite">曲目試聽已開啟</span>
+        <div class="sound-panel" id="soundPanel" hidden>
+          <span id="waveSoundLabel">觸碰音效</span>
+          <div class="sound-instruments" role="group" aria-labelledby="waveSoundLabel">
+            <button type="button" data-wave-instrument="organ" aria-pressed="true">管風琴</button>
+            <button type="button" data-wave-instrument="piano" aria-pressed="false">鋼琴</button>
+            <button type="button" data-wave-instrument="guitar" aria-pressed="false">吉他</button>
+          </div>
+          <div class="sound-preview">
+            <span id="auditionLabel">曲目試聽</span>
+            <button type="button" class="audition-switch" id="auditionSwitch" role="switch" aria-checked="true" aria-labelledby="auditionLabel">
+              <span class="audition-knob" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <span class="lang-toggle" role="group" aria-label="選擇顯示語言" data-no-convert>
@@ -117,6 +122,7 @@
         <select id="author" aria-label="篩選作曲者"><option value="">所有作曲者</option></select>
         <select id="price" aria-label="篩選價格"><option value="">所有價格</option></select>
         <select id="sort" aria-label="排序">
+          <option value="sequence">預設順序</option>
           <option value="code">代碼排序</option>
           <option value="price">價格由低到高</option>
           <option value="pages">頁數由少到多</option>
@@ -145,6 +151,7 @@
       <div id="drawerSongList" class="drawer-song-list" aria-label="符合條件的曲目"></div>
       <footer class="drawer-audio-credit">
         <a href="licenses/Salamander-Grand-Piano-CC-BY-3.0.txt" target="_blank" rel="noopener">鋼琴錄音：Alexander Holm（CC BY 3.0）</a>
+        <a href="licenses/Wave-Instruments-CC0.txt" target="_blank" rel="noopener">管風琴與吉他錄音（CC0）</a>
       </footer>
     </div>
   </dialog>
@@ -225,7 +232,7 @@
   <script src="lyric-topics.js?v=42f85df8a3"></script>
   <script src="ocean.js?v=f51ab7cda4"></script>
   <script src="lyric-currents.js?v=f905e02980"></script>
-  <script src="app.js?v=e1b8fdde54"></script>
+  <script src="app.js?v=12e2d7156b"></script>
   <script src="lyric-intro.js?v=0c1643bdc6"></script>
 </body>
 </html>

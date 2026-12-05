@@ -1,0 +1,16 @@
+TJC MUSIC — pipe organ and classical guitar recordings
+
+Pipe organ: Simon Dalzell (Ivy Audio), Versilian Community Sample Library,
+published by Versilian Studios LLC. Quiet manual samples recorded in 2015–16.
+https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e
+https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Aerophones/Edge-blown%20Aerophones/Pipe%20Organ/Info.txt
+
+Nylon-string Spanish classical guitar: Roberto (roberto@zenvoid.org),
+FreePats, edition 2019-06-18.
+https://freepats.zenvoid.org/Guitar/acoustic-guitar.html
+
+Both recordings were published under CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Nine notes of each instrument were trimmed, level-matched, faded, resampled
+and encoded into a stereo MP3. Playback uses transposition and layered notes.
