@@ -16,7 +16,9 @@ async function startGoogle(onCredential){
     for(let i=0;i<40&&!window.google?.accounts?.id;i++)await new Promise(resolve=>setTimeout(resolve,100));
     if(!window.google?.accounts?.id)throw Error('Google 登入按鈕無法載入，請用 Safari 或 Chrome 開啟');
     google.accounts.id.initialize({client_id:clientId,callback:res=>onCredential(res.credential)});
-    google.accounts.id.renderButton($('google'),{theme:'outline',size:'large',text:'signin_with',locale:'zh-TW'});
+    const host=$('google');
+    const width=Math.max(200,Math.min(350,Math.floor((host.clientWidth||320)/1.14)-8));
+    google.accounts.id.renderButton(host,{theme:'outline',size:'large',type:'standard',shape:'rectangular',text:'signin_with',logo_alignment:'center',locale:'zh-TW',width});
   }finally{
     clearTimeout(timeout);
   }
