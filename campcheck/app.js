@@ -54,7 +54,7 @@ function updateClock(){
    const hostSlot=entries.find(entry=>entry[0]==='11:00');
    if(hostSlot){hostSlot[2]='接待各組｜'+me.role;hostSlot[3]=hostFloor;}
  }
- const travel=entries.find(e=>e[0]==='12:40');if(travel){travel[1]='13:30';if(me.team!=='大哥姊')travel[3]='總會 1F集合｜'+(me.team==='彰真'?'自行開車':['逢甲','中百合'].includes(me.team)?'第一車':'第二車');}
+ const travel=entries.find(e=>e[0]==='12:40');if(travel){travel[1]='13:30';if(me.team!=='大哥姊')travel[3]='總會 1F正門｜'+(me.team==='彰真'?'彰真自駕車':['逢甲','中百合'].includes(me.team)?'第一車遊覽車':'第二車遊覽車');}
  const pm=afternoonEntries(me), all=entries.concat(pm);
  const before=clock.date<'2026-12-06'||clock.date==='2026-12-06'&&clock.time<all[0][0];
  const finished=clock.date>'2026-12-06'||clock.date==='2026-12-06'&&clock.time>='17:30';
@@ -139,7 +139,7 @@ function renderRoster(){
       +'</details>';
   }).join('')||'<p class="muted">目前沒有符合條件的夥伴</p>';
 }
-function show(j){$('login').hidden=true;me=assignStaffRole(j.me);roster=(j.roster||[]).map(assignStaffRole);if(me){$('check').hidden=true;$('ticket').hidden=false;$('person').textContent=me.name;$('personTeam').innerHTML=chip(me.team);$('at').textContent='報到時間 '+me.at.replace('T',' ').replace('+08:00','');$('am').textContent=me.am?'第 '+me.am+' 組｜'+AM_LEADERS[me.am]:me.role||'待同工分配';$('pm').textContent=me.pm?'第 '+me.pm+' 組｜'+PM_LABELS[me.pm]:me.role?'大哥姊':'待同工分配';renderPmIdentity();renderDiscussion();renderRoster();updateClock();}else{$('ticket').hidden=true;$('topCount').hidden=true;$('check').hidden=false;$('email').textContent=j.email||'';if(j.open===false)msg('目前尚未開放報到。');else msg();}}
+function show(j){$('login').hidden=true;me=assignStaffRole(j.me);roster=(j.roster||[]).map(assignStaffRole);if(me){$('check').hidden=true;$('ticket').hidden=false;$('person').textContent=me.name;$('personTeam').innerHTML=chip(me.team);$('at').textContent='報到時間 '+me.at.replace('T',' ').replace('+08:00','');$('am').textContent=me.am?'第 '+me.am+' 組｜'+AM_LEADERS[me.am]:me.role||'待同工分配';$('pm').textContent=me.pm?'第 '+me.pm+' 組｜'+PM_LABELS[me.pm]:me.role?'大哥姊':'待同工分配';renderPmIdentity();renderDiscussion();if(window.campRenderTransport)window.campRenderTransport(me);renderRoster();updateClock();}else{$('ticket').hidden=true;$('topCount').hidden=true;$('check').hidden=false;$('email').textContent=j.email||'';if(j.open===false)msg('目前尚未開放報到。');else msg();}}
 async function status(timeout){
   try{show(await api('status',{},timeout));}
   catch(error){
