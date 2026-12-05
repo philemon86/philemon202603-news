@@ -19,13 +19,14 @@ function renderPmIdentity(){
  const p=pmNumber(me.pm),staff=me.team==='大哥姊',myStaffGroup=PM_LEADERS.findIndex((names,i)=>i>0&&names.split('、').includes(me.name));
  const g=staff?myStaffGroup:p;
  if(g>0){
+  if(!staff)sessionStorage.removeItem('campcheck_pending_pm');
   $('pm').textContent=(staff?'帶領科系第 ':'科系第 ')+g+' 組｜'+PM_LABELS[g];
   $('pmPlace').textContent='15:30–16:00｜'+PM_PLACES[g]+'｜帶領：'+PM_LEADERS[g];
   if($('pmTour'))$('pmTour').textContent=staff?'下午參展：依同工安排；討論時前往指定地點。':'14:00–15:00｜參展第 '+pmTour(g)+' 大組（科系 '+(pmTour(g)*2-1)+'＋'+(pmTour(g)*2)+' 組）';
  }else{
   $('pm').textContent=staff?'大哥姊｜依同工安排':'科系小組待分配';
   $('pmPlace').textContent=staff?'下午請依完整帶領班表行動。':'請洽現場同工確認科系分組。';
-  if($('pmTour'))$('pmTour').textContent='';
+  if($('pmTour')){const wanted=staff?0:Number(sessionStorage.getItem('campcheck_pending_pm')||0);$('pmTour').textContent=wanted>=1&&wanted<=6?'你自選第 '+wanted+' 組｜正式分組待確認':'';}
  }
 }
 let lastSchedule='';
@@ -54,7 +55,7 @@ function updateClock(){
    const hostSlot=entries.find(entry=>entry[0]==='11:00');
    if(hostSlot){hostSlot[2]='接待各組｜'+me.role;hostSlot[3]=hostFloor;}
  }
- const travel=entries.find(e=>e[0]==='12:40');if(travel){travel[1]='13:30';if(me.team!=='大哥姊')travel[3]='總會 1F正門｜'+(me.team==='彰真'?'彰真自駕車':['逢甲','中百合'].includes(me.team)?'第一車遊覽車':'第二車遊覽車');}
+ const travel=entries.find(e=>e[0]==='12:40');if(travel){travel[1]='13:30';if(me.team!=='大哥姊')travel[3]='總會 1F正門｜'+(me.team==='彰真'?'彰真自駕車':['逢甲','中百合'].includes(me.team)?'第一車遊覽車':['中興','朝陽','東海','羅以','苗栗','小羊'].includes(me.team)?'第二車遊覽車':'請洽同工確認車輛');}
  const pm=afternoonEntries(me), all=entries.concat(pm);
  const before=clock.date<'2026-12-06'||clock.date==='2026-12-06'&&clock.time<all[0][0];
  const finished=clock.date>'2026-12-06'||clock.date==='2026-12-06'&&clock.time>='17:30';
@@ -209,7 +210,28 @@ $('copyCheckin').onclick=async()=>{
   }
 };
 $('teams').innerHTML=Object.keys(TEAMS).filter(t=>t!=='大哥姊').map(t=>`<button type="button" class="team" data-team="${esc(t)}" style="${color(t)}" aria-pressed="false">${esc(t)}</button>`).join('');$('teams').addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(onsite&&selected!==b.dataset.team)$('cancelOnsite').click();selected=b.dataset.team;document.querySelectorAll('.team').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b?'true':'false');});});
-$('submit').onclick=async()=>{if(busy)return;if(onsite&&(!$('onsitePm')||!Number($('onsitePm').value))){msg('請選擇下午科系小組');$('onsitePm')?.focus();return;}busy=true;$('checkinWait').hidden=false;$('submit').disabled=true;$('submit').textContent='報到處理中，請稍候…';msg();try{let j=await api('checkin',{name:$('name').value,team:$('staffCheck').checked?'大哥姊':selected,code:sessionStorage.getItem('campcheck_code')||'',onsite,school:$('school').value,major:$('major').value,pm:onsite?Number($('onsitePm')?.value||0):0});if(j.onsiteRequired&&$('staffCheck').checked){msg('大哥姊名單找不到這個姓名，請核對姓名或洽活動同工。');return;}if(j.onsiteRequired){onsite=true;$('onsite').hidden=false;$('submit').textContent='現場加入並報到';}else{const requested=onsite?Number($('onsitePm')?.value||0):0;show(j);sessionStorage.removeItem('campcheck_code');if(requested&&Number(j.me?.pm)!==requested&&!Number(j.me?.pm)){msg('已完成報到，但目前後端尚未儲存你選擇的下午第 '+requested+' 組。請向現場同工確認分組。');}}}catch(e){msg(e.message);$('message').scrollIntoView({block:'center',behavior:'smooth'});}finally{busy=false;$('checkinWait').hidden=true;$('submit').disabled=false;$('submit').textContent=onsite?'現場加入並報到':'完成報到';}};
+$('submit').onclick=async()=>{
+ if(busy)return;
+ const requested=onsite?Number($('onsitePm')?.value||0):0;
+ if(onsite&&(!Number.isInteger(requested)||requested<1||requested>6)){msg('請選擇下午科系小組');$('onsitePm')?.focus();return;}
+ const rawMajor=$('major').value.trim();
+ // Old Apps Script versions persist major but ignore pm. Keep a recoverable choice in the existing log until the new server strips this suffix.
+ const major=onsite?rawMajor+'｜自選下午第'+requested+'組':rawMajor;
+ if(onsite&&major.length>100){msg('科系名稱過長，請簡化至85字以內');$('major').focus();return;}
+ busy=true;$('checkinWait').hidden=false;$('submit').disabled=true;$('submit').textContent='報到處理中，請稍候…';msg();
+ try{
+  const j=await api('checkin',{name:$('name').value,team:$('staffCheck').checked?'大哥姊':selected,code:sessionStorage.getItem('campcheck_code')||'',onsite,school:$('school').value,major,pm:requested});
+  if(j.onsiteRequired&&$('staffCheck').checked){msg('大哥姊名單找不到這個姓名，請核對姓名或洽活動同工。');return;}
+  if(j.onsiteRequired){onsite=true;$('onsite').hidden=false;$('submit').textContent='現場加入並報到';}
+  else{
+   if(requested&&!Number(j.me?.pm))sessionStorage.setItem('campcheck_pending_pm',String(requested));else sessionStorage.removeItem('campcheck_pending_pm');
+   show(j);sessionStorage.removeItem('campcheck_code');
+   if(requested&&!Number(j.me?.pm))msg('已完成報到，下午第 '+requested+' 組的選擇已隨報到紀錄保留，正式分組尚待同工確認。');
+   else if(requested&&Number(j.me?.pm)!==requested)msg('已完成報到。以系統正式分組第 '+j.me.pm+' 組為準，若需調整請洽同工。');
+  }
+ }catch(e){msg(e.message);$('message').scrollIntoView({block:'center',behavior:'smooth'});}
+ finally{busy=false;$('checkinWait').hidden=true;$('submit').disabled=false;$('submit').textContent=onsite?'現場加入並報到':'完成報到';}
+};
 $('cancelOnsite').onclick=()=>{onsite=false;$('onsite').hidden=true;$('submit').textContent='完成報到';};$('name').addEventListener('input',()=>{if(onsite)$('cancelOnsite').click();});$('switch').onclick=$('logout').onclick=logout;$('refresh').onclick=()=>status().catch(e=>msg(e.message));$('search').oninput=renderRoster;
 $('clearSearch').onclick=()=>{
   $('search').value='';
