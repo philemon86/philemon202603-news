@@ -258,7 +258,7 @@ function updateClock(){
  if(!me)return;
  const clock=eventClock();
  $('clock').textContent=clock.clock;
- const key=[clock.date,clock.time,me.am,me.pm,me.role,me.name].join('|');
+ const key=[clock.date,clock.time,me.team,me.am,me.pm,me.role,me.name].join('|');
  if(key===lastSchedule)return;
  lastSchedule=key;
  const entries=schedule(me.am).map(s=>s.slice());
@@ -273,10 +273,10 @@ function updateClock(){
  const finished=clock.date>'2026-12-06'||clock.date==='2026-12-06'&&clock.time>='17:30';
  const idx=before||finished?-1:all.findIndex(e=>e[0]<=clock.time&&clock.time<e[1]);
  const current=all[idx],next=before?all[0]:idx>=0?all[idx+1]:null;
- if($('personalSlotTime'))$('personalSlotTime').textContent=(current?current[0]+'–'+current[1]:before?'12/6 08:30 開始':'')+(me.am?'｜上午第 '+me.am+' 組':'');
+ if($('personalSlotTime'))$('personalSlotTime').textContent=(current?current[0]+'–'+current[1]:before?'12/6 08:30 開始':'')+(current&&current[0]<'12:00'&&me.am?'｜上午第 '+me.am+' 組':'');
  $('current').replaceChildren();
  const heading=document.createElement('strong');heading.textContent=current?.[3]||(before?'活動尚未開始':finished?'活動已結束':'請依現場同工指引');$('current').append(heading);if(current)$('current').append(current[2]);
- $('next').textContent=next?'下一站 '+next[0]+'｜'+next[2]+'・'+next[3]:'';
+ $('next').textContent=next?'下一站 '+next[0]+'｜'+next[3]+'・'+next[2]:'';
  const render=rows=>rows.map(entry=>{const [start,end,title,place]=entry;return '<div class="slot '+(entry===current?'active':'')+'"><span>'+esc(start)+(end?'–'+esc(end):'')+'</span><div>'+esc(title)+'<br><small class="muted">'+esc(place)+'</small></div></div>';}).join('');
  $('amSchedule').innerHTML=render(entries);
  if($('pmSchedule'))$('pmSchedule').innerHTML=render(pm);
