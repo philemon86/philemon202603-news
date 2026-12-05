@@ -14,7 +14,7 @@
   let rankingRequest = 0;
   let filteredSongs = [];
 
-  // 試聽開關狀態（預設開啟；關閉時停用音樂播放，但 100% 保留撥弦物理與木吉他實音）
+  // 試聽開關控制曲目音檔，波浪音效由播放器音量與靜音控制。
   let auditionEnabled = true;
   const songsByCode = new Map(data.map(song => [song.id, song]));
 
@@ -115,7 +115,7 @@
   auditionBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ======================================================================
-  // 2. 波浪撥弦音效
+  // 2. 波浪鋼琴音效
   // ======================================================================
   let audioCtx = null;
   function ensureAudioCtx() {
@@ -132,51 +132,70 @@
     587.33, 659.25
   ];
 
-  function playKarplusStrong(freq, gainLevel = 0.22, durationSec = 2.0) {
-    if (audio.muted) return;
+  const pianoPartials = [1, .57, .36, .24, .15, .1, .064, .039];
+  const pianoBuffers = new Map();
+  const pianoVoices = new Set();
+
+  function makePianoNote(ctx, frequency) {
+    const sampleRate = 24000;
+    const duration = 1.45;
+    const buffer = ctx.createBuffer(1, Math.round(sampleRate * duration), sampleRate);
+    const samples = buffer.getChannelData(0);
+    const partials = pianoPartials.map((amplitude, index) => {
+      const harmonic = index + 1;
+      return {
+        rate: 2 * Math.PI * frequency * harmonic * Math.sqrt(1 + .00032 * harmonic ** 2),
+        amplitude,
+        decay: 2.2 + harmonic * 1.15
+      };
+    });
+
+    // A short hammer attack excites slightly detuned strings. Upper partials decay first.
+    let peak = 0;
+    for (let index = 0; index < samples.length; index++) {
+      const time = index / sampleRate;
+      const attack = 1 - Math.exp(-time * 850);
+      const release = Math.min(1, (duration - time) / .14);
+      let value = 0;
+      for (const { rate, amplitude, decay } of partials) {
+        const phase = time * rate;
+        value += amplitude * Math.exp(-time * decay)
+          * (.72 * Math.sin(phase) + .28 * Math.sin(phase * 1.0018));
+      }
+      samples[index] = value * attack * release;
+      peak = Math.max(peak, Math.abs(samples[index]));
+    }
+    if (peak > 0) {
+      const scale = .86 / peak;
+      for (let index = 0; index < samples.length; index++) samples[index] *= scale;
+    }
+    return buffer;
+  }
+
+  function playPianoNote(frequency, velocity) {
+    if (audio.muted || audio.volume === 0) return;
     const ctx = ensureAudioCtx();
     if (!ctx) return;
     try {
-      const sr = ctx.sampleRate;
-      const totalSamples = Math.floor(sr * durationSec);
-      const period = Math.max(16, Math.round(sr / freq));
-      const buffer = ctx.createBuffer(1, totalSamples, sr);
-      const out = buffer.getChannelData(0);
-
-      const delayLine = new Float32Array(period);
-      let prevNoise = 0;
-      for (let i = 0; i < period; i++) {
-        const white = Math.random() * 2 - 1;
-        prevNoise = 0.55 * white + 0.45 * prevNoise;
-        delayLine[i] = prevNoise;
+      if (!pianoBuffers.has(frequency)) pianoBuffers.set(frequency, makePianoNote(ctx, frequency));
+      if (pianoVoices.size >= 5) {
+        const oldest = pianoVoices.values().next().value;
+        oldest.stop();
+        pianoVoices.delete(oldest);
       }
-
-      const decay = 0.9958;
-      let idx = 0;
-      for (let i = 0; i < totalSamples; i++) {
-        const curr = delayLine[idx];
-        const next = delayLine[(idx + 1) % period];
-        out[i] = curr;
-        delayLine[idx] = (curr + next) * 0.5 * decay;
-        idx = (idx + 1) % period;
-      }
-
       const src = ctx.createBufferSource();
-      src.buffer = buffer;
-
-      const filterNode = ctx.createBiquadFilter();
-      filterNode.type = 'lowpass';
-      filterNode.frequency.value = Math.min(3600, freq * 6.5);
-
+      src.buffer = pianoBuffers.get(frequency);
       const gain = ctx.createGain();
-      const now = ctx.currentTime;
-      gain.gain.setValueAtTime(Math.max(0.001, gainLevel * audio.volume), now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-
-      src.connect(filterNode);
-      filterNode.connect(gain);
+      gain.gain.value = velocity * audio.volume;
+      src.connect(gain);
       gain.connect(ctx.destination);
-      src.start(now);
+      src.onended = () => {
+        pianoVoices.delete(src);
+        src.disconnect();
+        gain.disconnect();
+      };
+      src.start();
+      pianoVoices.add(src);
     } catch {}
   }
 
@@ -394,9 +413,8 @@
     st.vibX = Math.max(0.06, Math.min(0.94, xPx / Math.max(1, canvasW)));
     st.targetBendY = 0;
 
-    // 即使試聽關閉，撥弦物理與木吉他實音依然 100% 保留！
     const scaleIdx = ((rowIdx % OCEAN_SCALE.length) + OCEAN_SCALE.length) % OCEAN_SCALE.length;
-    playKarplusStrong(OCEAN_SCALE[scaleIdx], 0.22, 2.0);
+    playPianoNote(OCEAN_SCALE[scaleIdx], .12 + .08 * (st.vibAmp / 34));
 
     const rowScreenY = rowIdx * rowH - scrollY + rowH * 0.54;
     if (typeof window.__injectOceanRipple === 'function') {
