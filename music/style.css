@@ -419,9 +419,10 @@ a { color: inherit; text-decoration: none; touch-action: manipulation; }
    ========================================================================== */
 .floating-detail-link {
   position: fixed;
+  top: 0;
   right: calc(max(14px, env(safe-area-inset-right)) + 18px);
   z-index: 20;
-  transform: translateY(-50%);
+  transform: translateY(calc(var(--current-y, 0px) - 50%));
   display: grid;
   justify-items: start;
   gap: 1px;

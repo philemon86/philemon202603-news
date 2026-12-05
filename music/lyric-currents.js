@@ -13,6 +13,64 @@ window.LyricCurrents = (() => {
     { scale: 1.08, opacity: .84, speed: 27, gap: 88 }
   ];
 
+  // Reuse rasterized type across frames and keep a small texture per atlas page.
+  class GlyphAtlas {
+    constructor(fontSize, family, pixelRatio, color) {
+      this.font = `400 ${fontSize * pixelRatio}px ${family}`;
+      this.pixelRatio = pixelRatio;
+      this.color = color;
+      this.pageSize = 512;
+      this.glyphs = new Map();
+      this.nextPage();
+    }
+
+    nextPage() {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = this.pageSize;
+      this.ctx = canvas.getContext('2d');
+      this.ctx.font = this.font;
+      this.ctx.fillStyle = this.color;
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'middle';
+      this.x = this.y = this.shelfHeight = 0;
+    }
+
+    measure(char) {
+      const existing = this.glyphs.get(char);
+      if (existing) return existing;
+
+      const metrics = this.ctx.measureText(char);
+      const ratio = this.pixelRatio;
+      const left = Math.ceil(metrics.actualBoundingBoxLeft) + 2;
+      const top = Math.ceil(metrics.actualBoundingBoxAscent) + 2;
+      const width = left + Math.ceil(metrics.actualBoundingBoxRight) + 2;
+      const height = top + Math.ceil(metrics.actualBoundingBoxDescent) + 2;
+      const glyph = {
+        char, width, height, left: left / ratio, top: top / ratio,
+        cssWidth: width / ratio, cssHeight: height / ratio,
+        advance: Math.max(3, metrics.width / ratio) + .35
+      };
+      this.glyphs.set(char, glyph);
+      return glyph;
+    }
+
+    rasterize(glyph) {
+      if (glyph.bitmap) return glyph;
+      const { char, width, height } = glyph;
+      if (this.x + width > this.pageSize) {
+        this.x = 0;
+        this.y += this.shelfHeight;
+        this.shelfHeight = 0;
+      }
+      if (this.y + height > this.pageSize) this.nextPage();
+      this.ctx.fillText(char, this.x + glyph.left * this.pixelRatio, this.y + glyph.top * this.pixelRatio);
+      Object.assign(glyph, { bitmap: this.ctx.canvas, x: this.x, y: this.y });
+      this.x += width;
+      this.shelfHeight = Math.max(this.shelfHeight, height);
+      return glyph;
+    }
+  }
+
   class RippleField {
     resize(width, height) {
       this.cell = Math.max(12, Math.ceil(Math.max(width, height) / 105));
@@ -142,5 +200,5 @@ window.LyricCurrents = (() => {
     }
   }
 
-  return { clamp, wrap, RippleField, createCurrent, contourY, traceCurrent };
+  return { clamp, wrap, GlyphAtlas, RippleField, createCurrent, contourY, traceCurrent };
 })();

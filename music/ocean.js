@@ -13,6 +13,7 @@
   let targetGlowY = 0.45;
   let frame = 0;
   let lastDraw = 0;
+  let pausedForTouch = false;
   let time = 0;
   const ripples = [];
 
@@ -20,6 +21,14 @@
   window.__setOceanGlow = (nx, ny) => {
     targetGlowX = nx;
     targetGlowY = ny;
+  };
+  window.__pauseOceanBackground = paused => {
+    pausedForTouch = paused;
+    if (paused) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      lastDraw = 0;
+    } else schedule();
   };
   window.__injectOceanRipple = (x, y, strength = 1) => {
     if (reducedMotion.matches) return;
@@ -48,7 +57,7 @@
   window.addEventListener('resize', resize, { passive: true });
 
   function schedule() {
-    if (!frame && !document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(draw);
+    if (!frame && !pausedForTouch && !document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(draw);
   }
 
   function draw(now) {

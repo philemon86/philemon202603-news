@@ -294,10 +294,11 @@
   document.querySelector('[data-filter="all"] span').textContent = data.length;
   document.querySelector('[data-filter="playable"] span').textContent = data.filter(canListen).length;
 
-  const { clamp, wrap, RippleField, createCurrent, contourY, traceCurrent } = window.LyricCurrents;
+  const { clamp, wrap, GlyphAtlas, RippleField, createCurrent, contourY, traceCurrent } = window.LyricCurrents;
   const ripple = new RippleField();
   const glyphCache = new Map();
-  const advances = new Map();
+  const FEATURED_SCORE = /^H(?:24[1-9]|25[0-2])(?:-|$)/;
+  const MAX_GLYPH_SLOPE = Math.sin(.27);
   const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
   const detailLink = $('floatingDetailLink');
   const detailButton = $('readFloatingLyrics');
@@ -309,12 +310,14 @@
   let canvasH = 0;
   let rowH = 50;
   let dpr = 1;
-  let font = '';
+  let atlas;
+  let playingAtlas;
   let scrollY = 0;
   let scrollVel = 0;
   let flowTime = 0;
   let frame = 0;
   let lastFrame = 0;
+  let oceanPaused = false;
   let activeDetailRowIdx = null;
   let gesture = null;
   let rulerDragging = false;
@@ -325,9 +328,11 @@
     const family = document.documentElement.lang === 'zh-Hans'
       ? '"Philemon Noto Serif SC", "Songti SC", SimSun, serif'
       : '"Philemon Serif TC", "Noto Serif TC", "Songti TC", serif';
-    font = `400 ${canvasW <= 640 ? 14 : 15}px ${family}`;
+    const size = canvasW <= 640 ? 14 : 15;
+    const pixelRatio = Math.max(1.5, dpr * 1.25);
+    atlas = new GlyphAtlas(size, family, pixelRatio, '#f4efe6');
+    playingAtlas = new GlyphAtlas(size, family, pixelRatio, '#ffeabc');
     glyphCache.clear();
-    advances.clear();
     requestFrame();
   }
 
@@ -341,13 +346,12 @@
     const chars = segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
     let width = 0;
     const glyphs = chars.map(char => {
-      if (!advances.has(char)) advances.set(char, Math.max(3, sctx.measureText(char).width) + .35);
-      const advance = advances.get(char);
-      const glyph = { char: char.trim(), center: width + advance * .5 };
-      width += advance;
+      const type = atlas.measure(char);
+      const glyph = { type: char.trim() ? type : null, center: width + type.advance * .5 };
+      width += type.advance;
       return glyph;
     });
-    const stream = { glyphs, width };
+    const stream = { glyphs, width, size: FEATURED_SCORE.test(song.id) ? 1.23 : 1 };
     glyphCache.set(song.id, stream);
     return stream;
   }
@@ -402,16 +406,21 @@
 
   function resizeStrings() {
     const oldHeight = rowH;
+    const oldWidth = canvasW;
+    const oldDpr = dpr;
     canvasW = window.innerWidth;
     canvasH = window.innerHeight;
     rowH = canvasW <= 640 ? 50 : 54;
     scrollY = scrollY * rowH / oldHeight;
     dpr = Math.min(window.devicePixelRatio || 1, canvasW <= 640 ? 1.5 : 1.75);
-    stringsCanvas.width = Math.round(canvasW * dpr);
-    stringsCanvas.height = Math.round(canvasH * dpr);
-    rowStates.clear();
+    const width = Math.round(canvasW * dpr);
+    const height = Math.round(canvasH * dpr);
+    if (stringsCanvas.width !== width) stringsCanvas.width = width;
+    if (stringsCanvas.height !== height) stringsCanvas.height = height;
+    if (oldWidth !== canvasW) rowStates.clear();
     ripple.resize(canvasW, canvasH);
-    resetGlyphs();
+    if (!atlas || oldHeight !== rowH || oldDpr !== dpr) resetGlyphs();
+    else requestFrame();
   }
 
   window.addEventListener('resize', resizeStrings, { passive: true });
@@ -464,7 +473,10 @@
     const now = performance.now();
     scrollVel = 0;
     activeDetailRowIdx = findRowAt(x, y);
-    gesture = { pointerId, x, y, startX: x, startY: y, scroll: false, row: activeDetailRowIdx, nextNote: now + 140 };
+    gesture = {
+      pointerId, x, y, startX: x, startY: y, scroll: false,
+      touch: event.pointerType === 'touch', movedAt: now, row: activeDetailRowIdx, nextNote: now + 140
+    };
     stringsCanvas.setPointerCapture(pointerId);
     disturb(x, y, 2.5, now);
     requestFrame();
@@ -486,14 +498,17 @@
     const moved = Math.hypot(dx, dy);
     const dragX = Math.abs(x - gesture.startX);
     const dragY = Math.abs(y - gesture.startY);
-    if (event.pointerType === 'touch' && dragY > 15 && dragY > dragX * 1.18) gesture.scroll = true;
+    const now = performance.now();
+    if (gesture.touch && dragY > 9 && dragY > dragX * 1.18) gesture.scroll = true;
     if (gesture.scroll) {
       scrollY -= dy;
-      scrollVel = reducedMotion.matches ? 0 : clamp(-dy * 13, -900, 900);
+      if (!reducedMotion.matches) {
+        const speed = -dy * 1000 / Math.max(12, now - gesture.movedAt);
+        scrollVel = scrollVel * .6 + clamp(speed, -1150, 1150) * .4;
+      }
       activeDetailRowIdx = null;
     }
 
-    const now = performance.now();
     if (now - lastRipple >= 34 && moved > 2) {
       disturb(x, y, Math.min(5, 1.7 + moved * .14), now);
     }
@@ -508,6 +523,7 @@
     }
     gesture.x = x;
     gesture.y = y;
+    gesture.movedAt = now;
     requestFrame();
   });
 
@@ -517,12 +533,16 @@
       activeDetailRowIdx = findRowAt(event.clientX, event.clientY);
       pluck(activeDetailRowIdx, event.clientX, event.clientY, .66);
     }
+    if (performance.now() - gesture.movedAt > 90) scrollVel = 0;
     gesture = null;
     requestFrame();
   });
 
   function cancelGesture(event) {
-    if (gesture?.pointerId === event.pointerId) gesture = null;
+    if (gesture?.pointerId !== event.pointerId) return;
+    gesture = null;
+    scrollVel = 0;
+    requestFrame();
   }
 
   stringsCanvas.addEventListener('pointercancel', cancelGesture);
@@ -554,15 +574,17 @@
   });
 
   function drawCurrent(current, stream, playing) {
-    const { arc, x, y, scale } = current;
+    const { arc, x, y } = current;
+    const scale = current.scale * stream.size;
     const speedScale = scale * current.spacing;
     const period = stream.width * speedScale + current.gap;
     const extent = arc[arc.length - 1];
     const start = -wrap(current.offset, period);
-    let segment = 1;
-    sctx.fillStyle = playing ? '#ffeabc' : '#f4efe6';
+    let segment = 0;
+    let along = 0;
+    let normal = 0;
+    let arcStart = 0;
     sctx.globalAlpha = playing ? .96 : current.opacity;
-    const letterScale = scale * dpr;
 
     for (let origin = start; origin < extent; origin += period) {
       let lo = 0;
@@ -577,17 +599,27 @@
         const glyph = stream.glyphs[i];
         const distance = origin + glyph.center * speedScale;
         if (distance > extent) break;
-        if (!glyph.char) continue;
-        while (arc[segment] < distance) segment++;
-        const from = segment - 1;
-        const mix = (distance - arc[from]) / (arc[segment] - arc[from]);
-        const dx = x[segment] - x[from];
-        const dy = y[segment] - y[from];
-        const angle = clamp(Math.atan2(dy, dx), -.27, .27);
-        const c = Math.cos(angle) * letterScale;
-        const s = Math.sin(angle) * letterScale;
-        sctx.setTransform(c, s, -s, c, (x[from] + dx * mix) * dpr, (y[from] + dy * mix) * dpr);
-        sctx.fillText(glyph.char, 0, 0);
+        if (!glyph.type) continue;
+        if (!segment || arc[segment] < distance) {
+          do { segment++; } while (arc[segment] < distance);
+          const from = segment - 1;
+          arcStart = arc[from];
+          const dx = x[segment] - x[from];
+          const dy = y[segment] - y[from];
+          const rise = clamp(dy / Math.hypot(dx, dy), -MAX_GLYPH_SLOPE, MAX_GLYPH_SLOPE);
+          const run = Math.sqrt(1 - rise * rise);
+          const length = arc[segment] - arcStart;
+          along = (dx * run + dy * rise) / length;
+          normal = (dy * run - dx * rise) / length;
+          sctx.setTransform(run * dpr, rise * dpr, -rise * dpr, run * dpr, x[from] * dpr, y[from] * dpr);
+        }
+        const type = playing
+          ? playingAtlas.rasterize(playingAtlas.measure(glyph.type.char))
+          : atlas.rasterize(glyph.type);
+        const offset = distance - arcStart;
+        sctx.drawImage(type.bitmap, type.x, type.y, type.width, type.height,
+          offset * along - type.left * scale, offset * normal - type.top * scale,
+          type.cssWidth * scale, type.cssHeight * scale);
       }
     }
   }
@@ -600,10 +632,13 @@
     frame = 0;
     if (document.hidden || modalIsOpen()) {
       lastFrame = 0;
+      setOceanPaused(false);
       return;
     }
     const moving = !reducedMotion.matches;
-    const budget = canvasW <= 640 ? 1000 / 30 : 1000 / 45;
+    const interacting = canvasW <= 640 && (gesture?.touch || rulerDragging || Math.abs(scrollVel) > 75);
+    setOceanPaused(moving && Boolean(interacting));
+    const budget = 1000 / (canvasW > 640 ? 45 : interacting ? 60 : 30);
     if (moving && lastFrame && now - lastFrame + 1 < budget) {
       requestFrame();
       return;
@@ -628,9 +663,6 @@
       const marker = `${(wrap(middle, count) / Math.max(1, count - 1) * 90).toFixed(1)}%`;
       if (thumb.style.top !== marker) thumb.style.top = marker;
 
-      sctx.font = font;
-      sctx.textAlign = 'center';
-      sctx.textBaseline = 'middle';
       const activeSongId = isPlaying() ? current?.id : null;
       for (let row = lo; row <= hi; row++) {
         const song = songForRow(row);
@@ -648,15 +680,21 @@
     const song = activeDetailRowIdx === null ? null : songForRow(activeDetailRowIdx);
     const top = song ? contourY(currentFor(activeDetailRowIdx), canvasW - 90, canvasW,
       rowBaseline(activeDetailRowIdx), activeDetailRowIdx * rowH, flowTime) : 0;
-    const visible = Boolean(song && top > 77 && top < canvasH - 66);
+    const visible = Boolean(song && !gesture?.touch && top > 77 && top < canvasH - 66);
     detailLink.hidden = !visible;
     if (visible) {
       const name = PhilemonLanguage.text(song.n);
       if (floatingName.textContent !== name) floatingName.textContent = name;
       const position = `${Math.round(top)}px`;
-      if (detailLink.style.top !== position) detailLink.style.top = position;
+      if (detailLink.style.getPropertyValue('--current-y') !== position) detailLink.style.setProperty('--current-y', position);
     }
     if (moving || scrollVel || ripple.until) requestFrame();
+  }
+
+  function setOceanPaused(paused) {
+    if (oceanPaused === paused) return;
+    oceanPaused = paused;
+    window.__pauseOceanBackground?.(paused);
   }
 
   for (const id of ['details', 'filterDrawer', 'lyricIntro']) $(id)?.addEventListener('close', requestFrame);
