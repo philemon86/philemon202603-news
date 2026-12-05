@@ -41,8 +41,9 @@ function schedule(group) {
     ['10:40','11:00','尋根之旅介紹｜宣道處、理事會各 10 分鐘','總會 1F｜政偉大哥'],
     ...(route.length?route.map((stop,i)=>[times[i],times[i+1],TOUR_STOPS[stop][1],TOUR_STOPS[stop][0]]):
       [['11:00','12:00','尋根之旅①｜分組參觀總會','依同工指引']]),
-    ['12:00','12:40','午餐｜原 2F 兩個印章移至 B1','總會 B1 餐廳'],
-    ['12:40',null,'集合、禱告、出發前往伸港教會','總會 1F']
+    ['12:00','12:35','午餐｜原 2F 兩個印章移至 B1','總會 B1 餐廳'],
+    ['12:35','12:40','用餐完畢、一樓集合禱告','總會 1F'],
+    ['12:40','13:30','正門搭車出發前往伸港教會','總會 1F 正門']
   ];
 }
 function scheduleStatus(group,clock=eventClock()){
@@ -51,7 +52,7 @@ function scheduleStatus(group,clock=eventClock()){
   if(clock.date>'2026-12-06')return {entries,state:'finished'};
   const index=entries.findIndex(([start,end])=>start<=clock.time&&end&&clock.time<end);
   if(index>=0)return {entries,current:entries[index],next:entries[index+1],state:'active'};
-  if(clock.time===entries.at(-1)[0])return {entries,current:entries.at(-1),state:'active'};
+  if(clock.time>=entries.at(-1)[1])return {entries,state:'finished'};
   return {entries,state:'pending'};
 }
 function eventClock(){const now=new Date(Date.now()+serverDelta),parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now);let p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return {date:`${p.year}-${p.month}-${p.day}`,time:`${p.hour}:${p.minute}`,clock:`${p.hour}:${p.minute}:${p.second}`};}
