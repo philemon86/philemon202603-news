@@ -3,6 +3,7 @@
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const dialogs = [...document.querySelectorAll('dialog')];
 
   let width = 0;
   let height = 0;
@@ -10,6 +11,9 @@
   let glowY = 0.45;
   let targetGlowX = 0.5;
   let targetGlowY = 0.45;
+  let frame = 0;
+  let lastDraw = 0;
+  let time = 0;
   const ripples = [];
 
   window.__oceanEnergy = 0;
@@ -18,6 +22,7 @@
     targetGlowY = ny;
   };
   window.__injectOceanRipple = (x, y, strength = 1) => {
+    if (reducedMotion.matches) return;
     ripples.push({
       x,
       y,
@@ -29,21 +34,43 @@
   };
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    // A diffuse background can be rendered at half resolution on small screens.
     width = window.innerWidth;
     height = window.innerHeight;
+    const dpr = width <= 640 ? .75 : 1;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (reducedMotion.matches) draw(0);
+    paint(time, 0);
+    schedule();
   }
 
   window.addEventListener('resize', resize, { passive: true });
 
-  function draw(now) {
-    const energy = window.__oceanEnergy || 0;
-    const t = now * 0.00024 * (1 + energy * 0.32);
+  function schedule() {
+    if (!frame && !document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(draw);
+  }
 
+  function draw(now) {
+    frame = 0;
+    if (document.hidden || reducedMotion.matches || dialogs.some(dialog => dialog.open)) {
+      lastDraw = 0;
+      return;
+    }
+    const interval = 1000 / (width <= 640 ? 24 : 30);
+    if (lastDraw && now - lastDraw < interval - 1) {
+      schedule();
+      return;
+    }
+    const elapsed = lastDraw ? Math.min(.09, (now - lastDraw) / 1000) : 0;
+    lastDraw = now;
+    const energy = window.__oceanEnergy || 0;
+    time += elapsed * .24 * (1 + energy * .32);
+    paint(time, elapsed);
+    schedule();
+  }
+
+  function paint(t, elapsed) {
     glowX += (targetGlowX - glowX) * 0.045;
     glowY += (targetGlowY - glowY) * 0.045;
 
@@ -100,8 +127,8 @@
 
     for (let i = ripples.length - 1; i >= 0; i--) {
       const rp = ripples[i];
-      rp.r += 5.0;
-      rp.alpha *= 0.962;
+      rp.r += elapsed * 300;
+      rp.alpha *= Math.exp(-2.32 * elapsed);
       if (rp.alpha < 0.008 || rp.r > rp.maxR) {
         ripples.splice(i, 1);
         continue;
@@ -117,10 +144,15 @@
       ctx.fill();
     }
 
-    if (!reducedMotion.matches) requestAnimationFrame(draw);
   }
 
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) {
+      ripples.length = 0;
+      paint(time, 0);
+    } else schedule();
+  });
+  for (const dialog of dialogs) dialog.addEventListener('close', schedule);
+  document.addEventListener('visibilitychange', schedule);
   resize();
-  if (!reducedMotion.matches) requestAnimationFrame(draw);
-  else draw(0);
 })();

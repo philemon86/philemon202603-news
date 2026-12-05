@@ -294,447 +294,376 @@
   document.querySelector('[data-filter="all"] span').textContent = data.length;
   document.querySelector('[data-filter="playable"] span').textContent = data.filter(canListen).length;
 
-  // 緊密純歌詞單字快取（單字旋轉讓弧線與順流微轉最絲滑）
+  const { clamp, wrap, RippleField, createCurrent, contourY, traceCurrent } = window.LyricCurrents;
+  const ripple = new RippleField();
   const glyphCache = new Map();
-  let cachedFontSpec = '';
+  const advances = new Map();
+  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
+  const detailLink = $('floatingDetailLink');
+  const detailButton = $('readFloatingLyrics');
+  const floatingName = $('floatingSongName');
+  const ruler = $('signalRuler');
+  const thumb = $('signalThumb');
+  const rowStates = new Map();
+  let canvasW = 0;
+  let canvasH = 0;
+  let rowH = 50;
+  let dpr = 1;
+  let font = '';
+  let scrollY = 0;
+  let scrollVel = 0;
+  let flowTime = 0;
+  let frame = 0;
+  let lastFrame = 0;
+  let activeDetailRowIdx = null;
+  let gesture = null;
+  let rulerDragging = false;
+  let lastRipple = -Infinity;
+  let pluckPlayTimer = null;
 
-  function getFontSpec() {
-    const isMobile = window.innerWidth <= 640;
-    const sizePx = isMobile ? 14 : 15;
+  function resetGlyphs() {
     const family = document.documentElement.lang === 'zh-Hans'
       ? '"Philemon Noto Serif SC", "Songti SC", SimSun, serif'
       : '"Philemon Serif TC", "Noto Serif TC", "Songti TC", serif';
-    return { sizePx, font: `400 ${sizePx}px ${family}` };
-  }
-
-  function buildPureStreamText(song) {
-    const raw = lyricsFor(song).trim();
-    if (!raw) {
-      const title = PhilemonLanguage.text(song.n);
-      return `${title}　${title}　${title}　`;
-    }
-    const cleaned = raw
-      .replace(/\r\n/g, '\n')
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line && !/^【[^】]+】$/u.test(line) && !/^〔[^〕]+〕$/u.test(line))
-      .join('\u2009');
-    const text = PhilemonLanguage.text(cleaned || song.n);
-    return `${text}\u2003\u2003`;
+    font = `400 ${canvasW <= 640 ? 14 : 15}px ${family}`;
+    glyphCache.clear();
+    advances.clear();
+    requestFrame();
   }
 
   function getSongGlyphs(song) {
-    const spec = getFontSpec();
-    if (cachedFontSpec !== spec.font) {
-      glyphCache.clear();
-      cachedFontSpec = spec.font;
-    }
     if (glyphCache.has(song.id)) return glyphCache.get(song.id);
-
-    const streamText = buildPureStreamText(song);
-    const chars = Array.from(streamText);
-    const glyphs = [];
-    sctx.font = spec.font;
-
-    let totalW = 0;
-    for (let i = 0; i < chars.length; i++) {
-      const ch = chars[i];
-      const w = Math.max(3.5, sctx.measureText(ch).width - 0.55); // 收緊左右字距
-      glyphs.push({ ch, w });
-      totalW += w;
-    }
-
-    const result = { glyphs, totalW: Math.max(200, totalW) };
-    glyphCache.set(song.id, result);
-    return result;
+    const lyrics = lyricsFor(song).split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(line => line && !/^(?:【[^】]+】|〔[^〕]+〕)$/u.test(line))
+      .join('\u2002');
+    const text = PhilemonLanguage.text(lyrics || song.n);
+    const chars = segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
+    let width = 0;
+    const glyphs = chars.map(char => {
+      if (!advances.has(char)) advances.set(char, Math.max(3, sctx.measureText(char).width) + .35);
+      const advance = advances.get(char);
+      const glyph = { char: char.trim(), center: width + advance * .5 };
+      width += advance;
+      return glyph;
+    });
+    const stream = { glyphs, width };
+    glyphCache.set(song.id, stream);
+    return stream;
   }
 
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => { glyphCache.clear(); });
-  }
-  document.querySelectorAll('[data-language]').forEach(button => button.addEventListener('click', () => {
-    glyphCache.clear();
-    refreshList();
-    syncUI();
-  }));
-
-  // ======================================================================
-  // 4. 無限垂直捲動 + 順流微轉弧線波浪 + 無白線物理撥弦
-  // ======================================================================
-  let canvasW = 0;
-  let canvasH = 0;
-  let rowH = 44;
-  let scrollY = 0;
-  let scrollVel = 0;
-  let dpr = 1;
-
-  const rowStates = new Map();
-  let hookedRowIdx = null;
-  let activeDetailRowIdx = null;
-  let pointerDown = false;
-  let lastPointerY = 0;
-  let pointerDownY = 0;
-  let pointerDownTime = 0;
-  let isTouchScrolling = false;
-  let pluckPlayTimer = null;
-
-  function getRowState(rowIdx) {
-    let st = rowStates.get(rowIdx);
-    if (!st) {
-      const hash = Math.abs(Math.sin(rowIdx * 12.9898) * 43758.5453);
-      st = {
-        offset: (hash % 1) * 900,
-        baseSpeed: 22 + (Math.abs(rowIdx * 7) % 16), // 22 ~ 37 px/s，全部由右向左
-        speedMult: 1,
-        phase: (rowIdx * 0.62) % (Math.PI * 2),
-        arcSign: (rowIdx % 2 === 0 ? 1 : -1) * (0.65 + (hash % 0.55)),
-        bendY: 0,
-        targetBendY: 0,
-        hookX: 0.5,
-        vibAmp: 0,
-        vibStart: -9999,
-        vibX: 0.5
-      };
-      rowStates.set(rowIdx, st);
-    }
-    return st;
+  function currentFor(row) {
+    if (!rowStates.has(row)) rowStates.set(row, createCurrent(row, canvasW));
+    return rowStates.get(row);
   }
 
-  function songForRow(rowIdx) {
-    const n = filteredSongs.length;
-    if (!n) return null;
-    return filteredSongs[((rowIdx % n) + n) % n];
+  function songForRow(row) {
+    return filteredSongs.length ? filteredSongs[wrap(row, filteredSongs.length)] : null;
   }
 
-  function snapString(rowIdx, xPx, pullStrength = 26, triggerAudioPlay = true) {
-    const st = getRowState(rowIdx);
-    st.vibAmp = Math.min(34, Math.max(16, Math.abs(pullStrength)));
-    st.vibStart = performance.now();
-    st.vibX = Math.max(0.06, Math.min(0.94, xPx / Math.max(1, canvasW)));
-    st.targetBendY = 0;
+  function rowBaseline(row) {
+    return (row + .5) * rowH - scrollY;
+  }
 
-    const scaleIdx = ((rowIdx % OCEAN_SCALE.length) + OCEAN_SCALE.length) % OCEAN_SCALE.length;
-    playPianoNote(OCEAN_SCALE[scaleIdx], .12 + .08 * (st.vibAmp / 34));
-
-    const rowScreenY = rowIdx * rowH - scrollY + rowH * 0.54;
-    if (typeof window.__injectOceanRipple === 'function') {
-      window.__injectOceanRipple(xPx, rowScreenY, st.vibAmp / 26);
-    }
-
-    if (triggerAudioPlay && auditionEnabled) {
-      const song = songForRow(rowIdx);
-      if (song && canListen(song)) {
-        clearTimeout(pluckPlayTimer);
-        pluckPlayTimer = setTimeout(() => play(song), 150);
+  function findRowAt(x, y) {
+    const estimate = Math.floor((y + scrollY) / rowH);
+    let best = estimate;
+    let distance = Infinity;
+    for (let row = estimate - 1; row <= estimate + 1; row++) {
+      const dy = Math.abs(y - contourY(currentFor(row), x, canvasW, rowBaseline(row), row * rowH, flowTime));
+      if (dy < distance) {
+        distance = dy;
+        best = row;
       }
+    }
+    return best;
+  }
+
+  function disturb(x, y, strength, now) {
+    if (reducedMotion.matches) return;
+    ripple.disturb(x, y, strength, now);
+    lastRipple = now;
+    requestFrame();
+  }
+
+  function pluck(row, x, y, strength) {
+    const tone = wrap(row, OCEAN_SCALE.length);
+    playPianoNote(OCEAN_SCALE[tone], .12 + .08 * strength);
+    const now = performance.now();
+    disturb(x, y, 3 + strength * 3, now);
+    window.__injectOceanRipple?.(x, y, .4 + strength * .4);
+
+    const song = songForRow(row);
+    if (auditionEnabled && song && canListen(song)) {
+      clearTimeout(pluckPlayTimer);
+      pluckPlayTimer = setTimeout(() => play(song), 150);
     }
   }
 
   function resizeStrings() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const oldHeight = rowH;
     canvasW = window.innerWidth;
     canvasH = window.innerHeight;
-    rowH = canvasW <= 640 ? 42 : 44;
+    rowH = canvasW <= 640 ? 50 : 54;
+    scrollY = scrollY * rowH / oldHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, canvasW <= 640 ? 1.5 : 1.75);
     stringsCanvas.width = Math.round(canvasW * dpr);
     stringsCanvas.height = Math.round(canvasH * dpr);
-    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    glyphCache.clear();
+    rowStates.clear();
+    ripple.resize(canvasW, canvasH);
+    resetGlyphs();
   }
+
   window.addEventListener('resize', resizeStrings, { passive: true });
   resizeStrings();
+  document.fonts?.ready.then(resetGlyphs);
+  document.querySelectorAll('[data-language]').forEach(button => button.addEventListener('click', () => {
+    resetGlyphs();
+    refreshList();
+    syncUI();
+  }));
+  reducedMotion.addEventListener('change', () => {
+    ripple.clear();
+    requestFrame();
+  });
 
   $('brandResetBtn').addEventListener('click', () => {
     scrollY = 0;
     scrollVel = 0;
+    activeDetailRowIdx = null;
+    requestFrame();
   });
 
-  window.addEventListener('wheel', (e) => {
-    if ($('details').open || $('filterDrawer').open) return;
-    e.preventDefault();
-    scrollVel += e.deltaY * 0.34;
-  }, { passive: false });
-
-  window.addEventListener('keydown', (e) => {
-    if ($('details').open || $('filterDrawer').open || document.activeElement?.tagName === 'INPUT') return;
-    if (e.key === 'ArrowDown') { scrollVel += 110; e.preventDefault(); }
-    else if (e.key === 'ArrowUp') { scrollVel -= 110; e.preventDefault(); }
-  });
-
-  stringsCanvas.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !e.isPrimary) return;
-    ensureAudioCtx();
-    pointerDown = true;
-    lastPointerY = e.clientY;
-    pointerDownY = e.clientY;
-    pointerDownTime = performance.now();
-    isTouchScrolling = false;
-
-    const rIdx = Math.floor((e.clientY + scrollY) / rowH);
-    hookedRowIdx = rIdx;
-    activeDetailRowIdx = rIdx;
-    const st = getRowState(rIdx);
-    st.hookX = e.clientX / Math.max(1, canvasW);
-  });
-
-  stringsCanvas.addEventListener('pointermove', (e) => {
-    if (typeof window.__setOceanGlow === 'function') {
-      window.__setOceanGlow(e.clientX / Math.max(1, canvasW), e.clientY / Math.max(1, canvasH));
-    }
-
-    const dy = e.clientY - lastPointerY;
-    lastPointerY = e.clientY;
-
-    if (pointerDown && e.pointerType === 'touch') {
-      if (Math.abs(e.clientY - pointerDownY) > 12) isTouchScrolling = true;
-      if (isTouchScrolling) {
-        scrollY -= dy;
-        scrollVel = -dy * 14;
-        return;
-      }
-    }
-
-    const currentRowIdx = Math.floor((e.clientY + scrollY) / rowH);
-    const maxPull = pointerDown ? 44 : 28;
-    const snapThreshold = pointerDown ? 40 : 25;
-
-    if (hookedRowIdx !== null) {
-      const st = getRowState(hookedRowIdx);
-      const rowBaseY = hookedRowIdx * rowH - scrollY + rowH * 0.54;
-      const pull = e.clientY - rowBaseY;
-      st.hookX = Math.max(0.06, Math.min(0.94, e.clientX / Math.max(1, canvasW)));
-
-      if (Math.abs(pull) > snapThreshold) {
-        if (pointerDown) snapString(hookedRowIdx, e.clientX, pull, true);
-        hookedRowIdx = currentRowIdx;
-        activeDetailRowIdx = currentRowIdx;
-      } else {
-        st.targetBendY = Math.max(-maxPull, Math.min(maxPull, pull * 0.88));
-      }
-    } else {
-      hookedRowIdx = currentRowIdx;
-      activeDetailRowIdx = currentRowIdx;
-    }
-  });
-
-  stringsCanvas.addEventListener('pointerup', (e) => {
-    if (!pointerDown || !e.isPrimary) return;
-    const dt = performance.now() - pointerDownTime;
-    const moved = Math.abs(e.clientY - pointerDownY);
-
-    if (hookedRowIdx !== null && !isTouchScrolling) {
-      const st = getRowState(hookedRowIdx);
-      if (dt < 260 && moved < 14) {
-        snapString(hookedRowIdx, e.clientX, 24, true);
-      } else if (Math.abs(st.bendY) > 7) {
-        snapString(hookedRowIdx, e.clientX, st.bendY * 1.15, true);
-      }
-      st.targetBendY = 0;
-    }
-    pointerDown = false;
-    isTouchScrolling = false;
-  });
-
-  function releaseString() {
-    if (hookedRowIdx !== null) getRowState(hookedRowIdx).targetBendY = 0;
-    hookedRowIdx = null;
-    pointerDown = false;
+  function modalIsOpen() {
+    return $('details').open || $('filterDrawer').open || $('lyricIntro')?.open;
   }
 
-  stringsCanvas.addEventListener('pointerleave', releaseString);
-  stringsCanvas.addEventListener('pointercancel', releaseString);
+  function moveBy(amount) {
+    if (reducedMotion.matches) scrollY += amount;
+    else scrollVel = clamp(scrollVel + amount * 4, -1300, 1300);
+    requestFrame();
+  }
 
-  // 右側深海刻度尺拖曳
-  let rulerDragging = false;
-  const ruler = $('signalRuler');
-  ruler.addEventListener('pointerdown', (e) => {
-    rulerDragging = true;
-    ruler.setPointerCapture(e.pointerId);
-    scrubRuler(e.clientY);
+  window.addEventListener('wheel', event => {
+    if (modalIsOpen()) return;
+    event.preventDefault();
+    moveBy(clamp(event.deltaY * .28, -140, 140));
+  }, { passive: false });
+
+  window.addEventListener('keydown', event => {
+    if (modalIsOpen() || document.activeElement?.tagName === 'INPUT') return;
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    moveBy(event.key === 'ArrowDown' ? 38 : -38);
   });
-  ruler.addEventListener('pointermove', (e) => { if (rulerDragging) scrubRuler(e.clientY); });
-  ruler.addEventListener('pointerup', () => { rulerDragging = false; });
+
+  stringsCanvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    ensureAudioCtx();
+    const { clientX: x, clientY: y, pointerId } = event;
+    const now = performance.now();
+    scrollVel = 0;
+    activeDetailRowIdx = findRowAt(x, y);
+    gesture = { pointerId, x, y, startX: x, startY: y, scroll: false, row: activeDetailRowIdx, nextNote: now + 140 };
+    stringsCanvas.setPointerCapture(pointerId);
+    disturb(x, y, 2.5, now);
+    requestFrame();
+  });
+
+  stringsCanvas.addEventListener('pointermove', event => {
+    if (!event.isPrimary) return;
+    const { clientX: x, clientY: y } = event;
+    window.__setOceanGlow?.(x / canvasW, y / canvasH);
+    if (!gesture) {
+      if (event.pointerType === 'mouse') activeDetailRowIdx = findRowAt(x, y);
+      requestFrame();
+      return;
+    }
+    if (event.pointerId !== gesture.pointerId) return;
+
+    const dx = x - gesture.x;
+    const dy = y - gesture.y;
+    const moved = Math.hypot(dx, dy);
+    const dragX = Math.abs(x - gesture.startX);
+    const dragY = Math.abs(y - gesture.startY);
+    if (event.pointerType === 'touch' && dragY > 15 && dragY > dragX * 1.18) gesture.scroll = true;
+    if (gesture.scroll) {
+      scrollY -= dy;
+      scrollVel = reducedMotion.matches ? 0 : clamp(-dy * 13, -900, 900);
+      activeDetailRowIdx = null;
+    }
+
+    const now = performance.now();
+    if (now - lastRipple >= 34 && moved > 2) {
+      disturb(x, y, Math.min(5, 1.7 + moved * .14), now);
+    }
+    if (!gesture.scroll) {
+      const row = findRowAt(x, y);
+      activeDetailRowIdx = row;
+      if (event.pointerType !== 'touch' && row !== gesture.row && now >= gesture.nextNote && dragY > 18) {
+        pluck(row, x, y, .55);
+        gesture.row = row;
+        gesture.nextNote = now + 155;
+      }
+    }
+    gesture.x = x;
+    gesture.y = y;
+    requestFrame();
+  });
+
+  stringsCanvas.addEventListener('pointerup', event => {
+    if (!gesture || event.pointerId !== gesture.pointerId) return;
+    if (!gesture.scroll && songForRow(activeDetailRowIdx)) {
+      activeDetailRowIdx = findRowAt(event.clientX, event.clientY);
+      pluck(activeDetailRowIdx, event.clientX, event.clientY, .66);
+    }
+    gesture = null;
+    requestFrame();
+  });
+
+  function cancelGesture(event) {
+    if (gesture?.pointerId === event.pointerId) gesture = null;
+  }
+
+  stringsCanvas.addEventListener('pointercancel', cancelGesture);
+  stringsCanvas.addEventListener('lostpointercapture', cancelGesture);
+
+  ruler.addEventListener('pointerdown', event => {
+    rulerDragging = true;
+    ruler.setPointerCapture(event.pointerId);
+    scrubRuler(event.clientY);
+  });
+  ruler.addEventListener('pointermove', event => { if (rulerDragging) scrubRuler(event.clientY); });
+  ruler.addEventListener('lostpointercapture', () => { rulerDragging = false; });
 
   function scrubRuler(clientY) {
     const rect = ruler.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+    const ratio = clamp((clientY - rect.top) / Math.max(1, rect.height), 0, 1);
     const n = Math.max(1, filteredSongs.length);
     const currentLoop = Math.floor(Math.floor(scrollY / rowH) / n);
     scrollY = (currentLoop * n + ratio * n) * rowH;
     scrollVel = 0;
+    activeDetailRowIdx = null;
+    requestFrame();
   }
 
-  const detailLink = $('floatingDetailLink');
-  detailLink.addEventListener('click', () => {
-    if (activeDetailRowIdx !== null) {
-      const song = songForRow(activeDetailRowIdx);
-      if (song) detail(song);
-    }
+  detailButton.addEventListener('click', () => {
+    if (activeDetailRowIdx === null) return;
+    const song = songForRow(activeDetailRowIdx);
+    if (song) detail(song);
   });
 
-  // ======================================================================
-  // 5. 60fps 主渲染迴圈：弧線行進波 + 順流微轉 + 無白線字體震顫殘影
-  // ======================================================================
-  let lastTime = performance.now();
+  function drawCurrent(current, stream, playing) {
+    const { arc, x, y, scale } = current;
+    const speedScale = scale * current.spacing;
+    const period = stream.width * speedScale + current.gap;
+    const extent = arc[arc.length - 1];
+    const start = -wrap(current.offset, period);
+    let segment = 1;
+    sctx.fillStyle = playing ? '#ffeabc' : '#f4efe6';
+    sctx.globalAlpha = playing ? .96 : current.opacity;
+    const letterScale = scale * dpr;
 
-  function computeWaveY(x, w, baseY, st, now, isPlayingRow, timeShiftSec = 0) {
-    const u = x / Math.max(1, w);
-    // 1. 柔和長波湧 + 細波起伏 + 輕微弧度，讓每一排歌詞都不是直直的
-    let waveY = 0;
-    if (!reducedMotion.matches) {
-      const longSwell = Math.sin(x * 0.0024 - now * 0.00075 + st.phase) * 8.5;
-      const rippleWave = Math.sin(x * 0.0062 - now * 0.00145 + st.phase * 1.7) * 3.8;
-      const gentleArc = Math.sin(Math.PI * u) * 5.2 * st.arcSign;
-      waveY = longSwell + rippleWave + gentleArc;
+    for (let origin = start; origin < extent; origin += period) {
+      let lo = 0;
+      let hi = stream.glyphs.length;
+      // Skip glyphs before the visible curve instead of traversing a whole song each frame.
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (origin + stream.glyphs[mid].center * speedScale < 0) lo = mid + 1;
+        else hi = mid;
+      }
+      for (let i = lo; i < stream.glyphs.length; i++) {
+        const glyph = stream.glyphs[i];
+        const distance = origin + glyph.center * speedScale;
+        if (distance > extent) break;
+        if (!glyph.char) continue;
+        while (arc[segment] < distance) segment++;
+        const from = segment - 1;
+        const mix = (distance - arc[from]) / (arc[segment] - arc[from]);
+        const dx = x[segment] - x[from];
+        const dy = y[segment] - y[from];
+        const angle = clamp(Math.atan2(dy, dx), -.27, .27);
+        const c = Math.cos(angle) * letterScale;
+        const s = Math.sin(angle) * letterScale;
+        sctx.setTransform(c, s, -s, c, (x[from] + dx * mix) * dpr, (y[from] + dy * mix) * dpr);
+        sctx.fillText(glyph.char, 0, 0);
+      }
     }
+  }
 
-    // 2. 黏住拉彎形變
-    let bendOffset = 0;
-    if (!reducedMotion.matches && Math.abs(st.bendY) > 0.05 && timeShiftSec === 0) {
-      const hx = st.hookX;
-      const env = u < hx ? (u / Math.max(0.01, hx)) : ((1 - u) / Math.max(0.01, 1 - hx));
-      bendOffset = st.bendY * Math.pow(Math.max(0, env), 1.32);
-    }
-
-    // 3. 撥弦多諧波阻尼震動
-    let vibOffset = 0;
-    const sinceVib = (now - st.vibStart) / 1000 + timeShiftSec;
-    if (!reducedMotion.matches && st.vibAmp > 0.15 && sinceVib >= 0 && sinceVib < 2.2) {
-      const decay = Math.exp(-2.45 * sinceVib);
-      const h1 = Math.sin(Math.PI * u) * Math.cos(38 * sinceVib);
-      const h2 = 0.42 * Math.sin(2 * Math.PI * u) * Math.cos(76 * sinceVib);
-      const h3 = 0.2 * Math.sin(3 * Math.PI * u) * Math.cos(114 * sinceVib);
-      vibOffset = st.vibAmp * decay * (h1 + h2 + h3);
-    } else if (isPlayingRow && !reducedMotion.matches && timeShiftSec === 0) {
-      vibOffset = Math.sin(Math.PI * u) * Math.sin(now * 0.0052 + st.phase) * 3.0;
-    }
-
-    return baseY + waveY + bendOffset + vibOffset;
+  function requestFrame() {
+    if (!frame && !document.hidden) frame = requestAnimationFrame(renderFrame);
   }
 
   function renderFrame(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-
-    scrollY += scrollVel * dt;
-    scrollVel *= Math.pow(0.0016, dt);
-    if (Math.abs(scrollVel) < 0.4) scrollVel = 0;
-
-    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    sctx.clearRect(0, 0, canvasW, canvasH);
-
-    const n = filteredSongs.length;
-    if (!n) {
-      detailLink.hidden = true;
-      detailLink.classList.remove('is-visible');
-      requestAnimationFrame(renderFrame);
+    frame = 0;
+    if (document.hidden || modalIsOpen()) {
+      lastFrame = 0;
       return;
     }
+    const moving = !reducedMotion.matches;
+    const budget = canvasW <= 640 ? 1000 / 30 : 1000 / 45;
+    if (moving && lastFrame && now - lastFrame + 1 < budget) {
+      requestFrame();
+      return;
+    }
+    const dt = lastFrame ? Math.min(.065, (now - lastFrame) / 1000) : 0;
+    lastFrame = now;
+    if (moving) flowTime += dt;
+    if (!gesture?.scroll) {
+      scrollY += scrollVel * dt;
+      scrollVel *= Math.exp(-6.1 * dt);
+      if (Math.abs(scrollVel) < .4) scrollVel = 0;
+    }
+    ripple.update(now);
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.clearRect(0, 0, stringsCanvas.width, stringsCanvas.height);
 
-    const spec = getFontSpec();
-    const activePlay = isPlaying();
-    const firstRow = Math.floor((scrollY - rowH) / rowH);
-    const lastRow = Math.ceil((scrollY + canvasH + rowH) / rowH);
+    const count = filteredSongs.length;
+    if (count) {
+      const lo = Math.floor(scrollY / rowH) - 1;
+      const hi = Math.ceil((scrollY + canvasH) / rowH) + 1;
+      const middle = Math.floor((scrollY + canvasH * .5) / rowH);
+      const marker = `${(wrap(middle, count) / Math.max(1, count - 1) * 90).toFixed(1)}%`;
+      if (thumb.style.top !== marker) thumb.style.top = marker;
 
-    const centerRow = Math.floor((scrollY + canvasH * 0.5) / rowH);
-    const songIdxInLoop = ((centerRow % n) + n) % n;
-    $('signalThumb').style.top = `${((songIdxInLoop / Math.max(1, n - 1)) * 90).toFixed(1)}%`;
-
-    if (rowStates.size > 160) {
-      for (const key of rowStates.keys()) {
-        if (key < firstRow - 20 || key > lastRow + 20) rowStates.delete(key);
+      sctx.font = font;
+      sctx.textAlign = 'center';
+      sctx.textBaseline = 'middle';
+      const activeSongId = isPlaying() ? current?.id : null;
+      for (let row = lo; row <= hi; row++) {
+        const song = songForRow(row);
+        const lane = currentFor(row);
+        const playing = song.id === activeSongId;
+        if (moving) lane.offset += lane.speed * dt * (playing ? .5 : 1);
+        traceCurrent(lane, canvasW, rowBaseline(row), row * rowH, flowTime, ripple);
+        drawCurrent(lane, getSongGlyphs(song), playing);
+      }
+      for (const row of rowStates.keys()) {
+        if (row < lo - 12 || row > hi + 12) rowStates.delete(row);
       }
     }
 
-    // 垂直捲動慣性帶來的極細微順流傾角
-    const scrollTilt = Math.max(-0.075, Math.min(0.075, scrollVel * 0.00018));
-
-    let detailLinkShown = false;
-    sctx.font = spec.font;
-    sctx.textBaseline = 'middle';
-
-    for (let rIdx = firstRow; rIdx <= lastRow; rIdx++) {
-      const song = songForRow(rIdx);
-      if (!song) continue;
-      const st = getRowState(rIdx);
-      const baseY = rIdx * rowH - scrollY + rowH * 0.54;
-
-      const isHooked = (rIdx === hookedRowIdx);
-      const isThisPlaying = (current?.id === song.id && activePlay);
-      const sinceVib = (now - st.vibStart) / 1000;
-      const isVibrating = !reducedMotion.matches && st.vibAmp > 0.2 && sinceVib >= 0 && sinceVib < 2.2;
-
-      const targetMult = isHooked ? 0.03 : (isThisPlaying ? 0.36 : 1.0);
-      st.speedMult += (targetMult - st.speedMult) * Math.min(1, dt * 8);
-      if (!reducedMotion.matches) {
-        st.offset += st.baseSpeed * st.speedMult * dt;
-      }
-
-      st.bendY += (st.targetBendY - st.bendY) * Math.min(1, dt * 16);
-
-      // 水平流動微傾角：由右向左流動時，字體順著流向微傾一點點
-      const driftTilt = reducedMotion.matches ? 0 : -0.042 * st.speedMult;
-
-      const { glyphs, totalW } = getSongGlyphs(song);
-      const scrollMod = ((st.offset % totalW) + totalW) % totalW;
-      let drawX = -scrollMod;
-
-      const vibDecay = isVibrating ? Math.exp(-2.45 * sinceVib) : 0;
-      const pulseDist = isVibrating ? sinceVib * 1.85 : 9;
-      const baseAlpha = (isHooked || isThisPlaying || isVibrating) ? 0.96 : 0.66;
-
-      while (drawX < canvasW + 24) {
-        for (let i = 0; i < glyphs.length; i++) {
-          const g = glyphs[i];
-          const cx = drawX + g.w * 0.5;
-          if (drawX + g.w > -18 && drawX < canvasW + 18) {
-            const y0 = computeWaveY(cx - 7, canvasW, baseY, st, now, isThisPlaying, 0);
-            const y1 = computeWaveY(cx + 7, canvasW, baseY, st, now, isThisPlaying, 0);
-            const cy = (y0 + y1) * 0.5;
-            // 當地波浪切線角 + 順流微轉 + 捲動慣性微傾
-            const angle = Math.atan2(y1 - y0, 14) * 1.28 + driftTilt + scrollTilt;
-            const cosA = Math.cos(angle);
-            const sinA = Math.sin(angle);
-
-            // 撥弦震動時：2 層水光字體殘影
-            if (isVibrating && vibDecay > 0.08) {
-              for (let ghost = 1; ghost <= 2; ghost++) {
-                const gy = computeWaveY(cx, canvasW, baseY, st, now, isThisPlaying, ghost * 0.024);
-                sctx.setTransform(dpr * cosA, dpr * sinA, -dpr * sinA, dpr * cosA, dpr * cx, dpr * gy);
-                sctx.fillStyle = `rgba(144, 213, 230, ${(0.28 * vibDecay / ghost).toFixed(3)})`;
-                sctx.fillText(g.ch, -g.w * 0.5, 0);
-              }
-            }
-
-            const u = cx / Math.max(1, canvasW);
-            const nearPulse = isVibrating && Math.abs(Math.abs(u - st.vibX) - pulseDist) < 0.09;
-
-            sctx.setTransform(dpr * cosA, dpr * sinA, -dpr * sinA, dpr * cosA, dpr * cx, dpr * cy);
-            if (isThisPlaying || nearPulse) {
-              sctx.fillStyle = `rgba(255, 234, 188, ${Math.min(1, baseAlpha + 0.04).toFixed(2)})`;
-            } else {
-              sctx.fillStyle = `rgba(244, 239, 230, ${baseAlpha.toFixed(2)})`;
-            }
-            sctx.fillText(g.ch, -g.w * 0.5, 0);
-          }
-          drawX += g.w;
-          if (drawX > canvasW + 24) break;
-        }
-      }
-
-      // 互動列右側浮現「歌名 · 細讀歌詞 ↗」
-      if (rIdx === activeDetailRowIdx && baseY > 60 && baseY < canvasH - 76) {
-        const name = PhilemonLanguage.text(song.n);
-        if ($('floatingSongName').textContent !== name) $('floatingSongName').textContent = name;
-        detailLink.style.top = `${baseY.toFixed(1)}px`;
-        detailLink.classList.add('is-visible');
-        detailLinkShown = true;
-      }
+    const song = activeDetailRowIdx === null ? null : songForRow(activeDetailRowIdx);
+    const top = song ? contourY(currentFor(activeDetailRowIdx), canvasW - 90, canvasW,
+      rowBaseline(activeDetailRowIdx), activeDetailRowIdx * rowH, flowTime) : 0;
+    const visible = Boolean(song && top > 77 && top < canvasH - 66);
+    detailLink.hidden = !visible;
+    if (visible) {
+      const name = PhilemonLanguage.text(song.n);
+      if (floatingName.textContent !== name) floatingName.textContent = name;
+      const position = `${Math.round(top)}px`;
+      if (detailLink.style.top !== position) detailLink.style.top = position;
     }
-
-    detailLink.hidden = !detailLinkShown;
-    if (!detailLinkShown) detailLink.classList.remove('is-visible');
-    requestAnimationFrame(renderFrame);
+    if (moving || scrollVel || ripple.until) requestFrame();
   }
+
+  for (const id of ['details', 'filterDrawer', 'lyricIntro']) $(id)?.addEventListener('close', requestFrame);
+  document.addEventListener('visibilitychange', () => {
+    lastFrame = 0;
+    requestFrame();
+  });
 
   // ======================================================================
   // 6. 「找歌去」嚴格優先序搜尋（歌名 → 作者 → 標籤 → 歌詞）+ 高亮命中摘句
@@ -930,6 +859,8 @@
   function refreshList() {
     const computed = computeFilteredWithMatches();
     filteredSongs = computed.results.map((r) => r.song);
+    activeDetailRowIdx = null;
+    requestFrame();
 
     const hasFilter = Boolean($('search').value || $('author').value || $('price').value || filter !== 'all');
     $('emptyState').hidden = !!filteredSongs.length;
@@ -955,6 +886,7 @@
   function syncUI() {
     const activePlay = isPlaying();
     window.__oceanEnergy = activePlay ? 0.72 : 0;
+    requestFrame();
     $('playerBar').classList.toggle('is-active', Boolean(current) && auditionEnabled);
     $('toggle').innerHTML = activePlay ? ICON_PAUSE : ICON_PLAY;
     $('toggle').setAttribute('aria-label', activePlay ? '暫停' : '播放');
@@ -1270,5 +1202,5 @@
   refreshList();
   loadRanking();
   openCatalogLink();
-  requestAnimationFrame(renderFrame);
+  requestFrame();
 })();
