@@ -1,7 +1,7 @@
 /* Original pixel tiles for the event timeline. No external image requests. */
 (function(){
 "use strict";
-const colors={ink:"#28483d",paper:"#fff5dc",gold:"#d2ad60",green:"#709784",blue:"#759eb1",red:"#bd8069",shade:"#b3b5a0"};
+const colors={ink:"#28483d",paper:"#fff5dc",gold:"#d2ad60",green:"#32876B",blue:"#417FAF",red:"#CF694A",shade:"#A3A99C"};
 const R=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(colors[c]||c)+'"/>';
 const person=(x,y,c)=>R(x+2,y,4,4,"gold")+R(x+1,y+4,6,5,c)+R(x+1,y+9,2,3,"ink")+R(x+5,y+9,2,3,"ink");
 const designs={
@@ -25,22 +25,47 @@ function make(k){const el=document.createElement("span");el.className="activity-
 function rowKind(row){const time=row.querySelector('time')?.textContent?.slice(0,5);const text=row.querySelector('.timeline-content > small')?.textContent||row.querySelector(':scope > div > small')?.textContent||'';return time?kind(time,text):'finish';}
 function attach(row){const time=row.querySelector("time")?.textContent?.slice(0,5);if(!time)return;const k=rowKind(row);const existing=row.querySelector(":scope > .activity-pixel");if(existing?.dataset.activity===k)return;if(existing)existing.remove();row.prepend(make(k));}
 function hero(id,active,before){const host=document.getElementById(id);if(!host)return;const k=active?rowKind(active):before?"check":"finish";const existing=host.querySelector(":scope > .activity-pixel");if(existing?.dataset.activity===k)return;if(existing)existing.remove();host.prepend(make(k));}
-function render(){const personal=[...document.querySelectorAll("#personalTimeline .timeline-slot")],pub=[...document.querySelectorAll("#publicFlow .pub-slot")];personal.forEach(attach);pub.forEach(attach);hero("current",personal.find(r=>r.classList.contains("active")),personal.length===0||personal.some(r=>r.classList.contains("future")));hero("pubTitle",pub.find(r=>r.classList.contains("active")),pub.some(r=>!r.classList.contains("past")));}
+const teamColors={"中百合":"#B8BDE5","中興":"#24634F","朝陽":"#E5E5D6","小羊":"#195B50","逢甲":"#F2C51A","東海":"#1F232B","羅以":"#304F57","彰真":"#1765B5","水沙連":"#202C30","苗栗":"#23343B","大哥姊":"#192D49","其他／未加入":"#E9E9E3"};
+function luminance(hex){const a=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*a[0]+.7152*a[1]+.0722*a[2];}
+function palette(team){const bg=teamColors[team]||"#315C4D",l=luminance(bg),white=1.05/(l+.05),black=(l+.05)/.05;return {bg,fg:white>=black?"#FFFFFF":"#000000",edge:l>.45?"#4A554D":bg};}
+function applyTeam(){const ticket=document.getElementById("ticket"),team=document.getElementById("personTeam")?.textContent.trim();if(!ticket||!team||ticket.dataset.activityTheme===team)return;const p=palette(team);ticket.dataset.activityTheme=team;ticket.style.setProperty("--activity-team",p.bg);ticket.style.setProperty("--activity-fg",p.fg);ticket.style.setProperty("--activity-edge",p.edge);}
+function render(){applyTeam();const personal=[...document.querySelectorAll("#personalTimeline .timeline-slot")];personal.forEach(attach);hero("current",personal.find(r=>r.classList.contains("active")),personal.length===0||personal.some(r=>r.classList.contains("future")));}
 const style=document.createElement("style");
 style.textContent=`
-.activity-pixel{display:grid;place-items:center;width:34px;height:34px;background:#e8e4d6;border:1px solid #d2cbbb;box-sizing:border-box;flex:none;align-self:start}
-.activity-pixel svg{width:26px;height:26px;display:block;image-rendering:pixelated}
-.camp-student #personalTimeline .timeline-slot,.camp-student #publicFlow .pub-slot{grid-template-columns:34px 82px minmax(0,1fr);gap:8px;align-items:start}
-.camp-student #personalTimeline .timeline-slot:not(.active)>.activity-pixel,.camp-student #publicFlow .pub-slot:not(.active)>.activity-pixel{filter:saturate(.25);opacity:.72}
-.camp-student #personalTimeline .timeline-slot.active>.activity-pixel,.camp-student #publicFlow .pub-slot.active>.activity-pixel{background:#fff5dc;border-color:#b48a4d;filter:none;opacity:1}
-#current>.activity-pixel,#pubTitle>.activity-pixel{float:right;width:46px;height:46px;margin:0 0 3px 10px;background:#f5e9ce;border:2px solid #b48a4d}
-#current>.activity-pixel svg,#pubTitle>.activity-pixel svg{width:34px;height:34px}
-#current::after,#pubTitle::after{content:"";display:block;clear:both}
-@media(max-width:420px){.camp-student #personalTimeline .timeline-slot,.camp-student #publicFlow .pub-slot{grid-template-columns:28px 60px minmax(0,1fr);gap:5px}.activity-pixel{width:28px;height:28px}.activity-pixel svg{width:22px;height:22px}}
+.activity-pixel{display:grid;place-items:center;width:36px;height:36px;background:#e8e4d6;border:1px solid #d2cbbb;box-sizing:border-box;flex:none;align-self:start}
+.activity-pixel svg{width:28px;height:28px;display:block;image-rendering:pixelated}
+.activity-pixel[data-activity=check]{background:#e3e9ef}
+.activity-pixel[data-activity=class]{background:#e0e5f7}
+.activity-pixel[data-activity=photo]{background:#f8dfbf}
+.activity-pixel[data-activity=hall]{background:#dcebd5}
+.activity-pixel[data-activity=tour]{background:#e2dcef}
+.activity-pixel[data-activity=food]{background:#fbe0cf}
+.activity-pixel[data-activity=prayer]{background:#f5e6af}
+.activity-pixel[data-activity=bus],.activity-pixel[data-activity=car]{background:#cce6ec}
+.activity-pixel[data-activity=discuss]{background:#f0d7e7}
+.activity-pixel[data-activity=report]{background:#dce5bb}
+.camp-student #personalTimeline .timeline-slot{grid-template-columns:36px 66px minmax(0,1fr);gap:8px;align-items:start}
+.camp-student #personalTimeline .timeline-slot:not(.active)>.activity-pixel{filter:saturate(.55);opacity:.88}
+.camp-student #personalTimeline .timeline-slot.past>.activity-pixel{filter:saturate(.18);opacity:.55}
+.camp-student #personalTimeline .timeline-slot.active>.activity-pixel{border:2px solid var(--activity-fg,#fff);filter:none;opacity:1}
+#current>.activity-pixel{float:right;width:46px;height:46px;margin:0 0 3px 10px;border:2px solid var(--activity-fg,#fff)}
+#current>.activity-pixel svg{width:34px;height:34px}
+#current::after{content:"";display:block;clear:both}
+.camp-student #ticket .personal-live{background:var(--activity-team,#315c4d);color:var(--activity-fg,#fff);border:2px solid var(--activity-edge,#315c4d);border-top-width:5px}
+#ticket .personal-live :is(.clock,.live-time,.now,.now strong,#next,.live-kicker,.return-now){color:var(--activity-fg,#fff)}
+#ticket .personal-live #next{border-color:currentColor}
+#ticket .personal-live .return-now{border-color:currentColor}
+.camp-student #personalTimeline .timeline-slot.active{background:var(--activity-team,#315c4d);color:var(--activity-fg,#fff);border:2px solid var(--activity-edge,#315c4d)}
+#personalTimeline .timeline-slot.active:before{background:var(--activity-team,#315c4d);border:2px solid var(--activity-edge,#315c4d)}
+#personalTimeline .timeline-slot.active .timeline-current{color:var(--activity-fg,#fff);border:1px solid currentColor;display:inline-block;padding:2px 6px;margin-bottom:4px}
+#personalTimeline .timeline-slot.active :is(.timeline-note,.timeline-note p,.timeline-note summary,.timeline-extra summary){color:var(--activity-fg,#fff)}
+#personalTimeline .timeline-slot.active .timeline-extra .panel{background:#fffdf6!important;color:#182b26;padding:10px!important}
+#personalTimeline .timeline-slot.active .timeline-extra .panel :is(p,li,summary,.muted,h2,h3){color:#182b26}
+@media(max-width:420px){.camp-student #personalTimeline .timeline-slot{grid-template-columns:30px 51px minmax(0,1fr);gap:5px}.activity-pixel{width:30px;height:30px}.activity-pixel svg{width:24px;height:24px}}
 `;
 document.head.append(style);
 let queued=false;const queue=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render();});};
 const observer=new MutationObserver(queue);
-for(const id of ["personalTimeline","publicFlow","current","pubTitle"]){const el=document.getElementById(id);if(el)observer.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:["class","aria-current"]});}
+for(const id of ["personalTimeline","current","personTeam"]){const el=document.getElementById(id);if(el)observer.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:["class","aria-current"]});}
 render();
 })();
