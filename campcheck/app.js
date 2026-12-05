@@ -10,32 +10,62 @@ function assignStaffRole(person){
   const [am,role]=STAFF_ROLES[person.name]||[0,'依同工安排'];
   return {...person,am,pm:0,role};
 }
+const PM_PLACES=['','1F展區','1F泡茶區','2F會堂','2F副堂','2F展區','3F展區'];
+const PM_LEADERS=['','呂昕雅','黃琮道','洪上峰','張敏柔','林玉瓊、林琦玉、林琦偉','黃畀予'];
+const PM_ROUTES={1:[1,2,3],2:[2,3,1],3:[3,1,2]};
+const pmNumber=p=>Number.isInteger(Number(p))&&Number(p)>=1&&Number(p)<=6?Number(p):0;
+const pmTour=p=>pmNumber(p)?Math.ceil(pmNumber(p)/2):0;
+function renderPmIdentity(){
+ const p=pmNumber(me.pm),staff=me.team==='大哥姊',myStaffGroup=PM_LEADERS.findIndex((names,i)=>i>0&&names.split('、').includes(me.name));
+ const g=staff?myStaffGroup:p;
+ if(g>0){
+  $('pm').textContent=(staff?'帶領科系第 ':'科系第 ')+g+' 組｜'+PM_LABELS[g];
+  $('pmPlace').textContent='15:30–16:00｜'+PM_PLACES[g]+'｜帶領：'+PM_LEADERS[g];
+  if($('pmTour'))$('pmTour').textContent=staff?'下午參展：依同工安排；討論時前往指定地點。':'14:00–15:00｜參展第 '+pmTour(g)+' 大組（科系 '+(pmTour(g)*2-1)+'＋'+(pmTour(g)*2)+' 組）';
+ }else{
+  $('pm').textContent=staff?'大哥姊｜依同工安排':'科系小組待分配';
+  $('pmPlace').textContent=staff?'下午請依完整帶領班表行動。':'請洽現場同工確認科系分組。';
+  if($('pmTour'))$('pmTour').textContent='';
+ }
+}
 let lastSchedule='';
+function afternoonEntries(person){
+ const p=pmNumber(person.pm),t=person.team==='大哥姊'?0:pmTour(p),staff=person.team==='大哥姊',sg=staff?PM_LEADERS.findIndex((names,i)=>i>0&&names.split('、').includes(person.name)):p;
+ const rows=(window.campEventSlots||[]).filter(s=>s[0]>='13:30').map(s=>s.slice());
+ if(!rows.length)return [];
+ const tourTimes=['14:00','14:20','14:40'];
+ for(const row of rows){
+   const i=tourTimes.indexOf(row[0]);
+   if(i>=0&&t){const floor=PM_ROUTES[t][i];row[2]='參展第 '+t+' 大組｜第 '+(i+1)+' 輪看展';row[3]='伸港 '+floor+'F'+(floor===3?' 展區':' 展區・語音導覽')+'｜聽敲鐘換樓層';}
+   if(row[0]==='15:30'&&sg>0){row[2]=(staff?'帶領':'討論')+'科系第 '+sg+' 組｜'+PM_LABELS[sg];row[3]=PM_PLACES[sg]+'｜'+PM_LEADERS[sg];}
+ }
+ return rows;
+}
 function updateClock(){
-  if(!me)return;
-  const clock=eventClock();
-  $('clock').textContent=clock.clock;
-  const key=[clock.date,clock.time,me.am,me.role].join('|');
-  if(key===lastSchedule)return;
-  lastSchedule=key;
-  const {entries,current,next,state}=scheduleStatus(me.am,clock);
-  const hostFloor=me.role?.startsWith('7F')?'總會 7F':me.role?.includes('4F／3F')?'總會 4F → 3F':'';
-  if(hostFloor&&!me.am){
-    const hostSlot=entries.find(entry=>entry[0]==='11:00');
-    hostSlot[2]='接待各組｜'+me.role;
-    hostSlot[3]=hostFloor;
-  }
-  const note=state==='before'?'活動尚未開始':state==='finished'?'活動已結束':'伸港教會詳細時程待公告';
-  $('current').replaceChildren();
-  const heading=document.createElement('strong');
-  heading.textContent=current?.[3]||note;
-  $('current').append(heading);
-  if(current)$('current').append(current[2]);
-  $('next').textContent=next?'下一站 '+next[0]+'｜'+next[2]+'・'+next[3]:'';
-  $('amSchedule').innerHTML=entries.map(entry=>{
-    const [start,end,title,place]=entry;
-    return `<div class="slot ${entry===current?'active':''}"><span>${start}${end?'–'+end:''}</span><div>${esc(title)}<br><small class="muted">${esc(place)}</small></div></div>`;
-  }).join('');
+ if(!me)return;
+ const clock=eventClock();
+ $('clock').textContent=clock.clock;
+ const key=[clock.date,clock.time,me.am,me.pm,me.role,me.name].join('|');
+ if(key===lastSchedule)return;
+ lastSchedule=key;
+ const entries=schedule(me.am).map(s=>s.slice());
+ const hostFloor=me.role?.startsWith('7F')?'總會 7F':me.role?.includes('4F／3F')?'總會 4F → 3F':'';
+ if(hostFloor&&!me.am){
+   const hostSlot=entries.find(entry=>entry[0]==='11:00');
+   if(hostSlot){hostSlot[2]='接待各組｜'+me.role;hostSlot[3]=hostFloor;}
+ }
+ const travel=entries.find(e=>e[0]==='12:40');if(travel){travel[1]='13:30';if(me.team!=='大哥姊')travel[3]='總會 1F集合｜'+(me.team==='彰真'?'自行開車':['逢甲','中百合'].includes(me.team)?'第一車':'第二車');}
+ const pm=afternoonEntries(me), all=entries.concat(pm);
+ const before=clock.date<'2026-12-06'||clock.date==='2026-12-06'&&clock.time<all[0][0];
+ const finished=clock.date>'2026-12-06'||clock.date==='2026-12-06'&&clock.time>='17:30';
+ const idx=before||finished?-1:all.findIndex(e=>e[0]<=clock.time&&clock.time<e[1]);
+ const current=all[idx],next=before?all[0]:idx>=0?all[idx+1]:null;
+ $('current').replaceChildren();
+ const heading=document.createElement('strong');heading.textContent=current?.[3]||(before?'活動尚未開始':finished?'活動已結束':'請依現場同工指引');$('current').append(heading);if(current)$('current').append(current[2]);
+ $('next').textContent=next?'下一站 '+next[0]+'｜'+next[2]+'・'+next[3]:'';
+ const render=rows=>rows.map(entry=>{const [start,end,title,place]=entry;return '<div class="slot '+(entry===current?'active':'')+'"><span>'+esc(start)+(end?'–'+esc(end):'')+'</span><div>'+esc(title)+'<br><small class="muted">'+esc(place)+'</small></div></div>';}).join('');
+ $('amSchedule').innerHTML=render(entries);
+ if($('pmSchedule'))$('pmSchedule').innerHTML=render(pm);
 }
 function renderRoster(){
   const query=$('search').value.trim().toLowerCase();
@@ -87,7 +117,7 @@ function renderRoster(){
       +'</details>';
   }).join('')||'<p class="muted">目前沒有符合條件的夥伴</p>';
 }
-function show(j){$('login').hidden=true;me=assignStaffRole(j.me);roster=(j.roster||[]).map(assignStaffRole);if(me){$('check').hidden=true;$('ticket').hidden=false;$('person').textContent=me.name;$('personTeam').innerHTML=chip(me.team);$('at').textContent='報到時間 '+me.at.replace('T',' ').replace('+08:00','');$('am').textContent=me.am?'第 '+me.am+' 組｜'+AM_LEADERS[me.am]:me.role||'待同工分配';$('pm').textContent=me.pm?'第 '+me.pm+' 組｜'+PM_LABELS[me.pm]:me.role?'大哥姊':'待同工分配';$('pmPlace').textContent='伸港教會詳細時程待公告。';renderRoster();updateClock();}else{$('ticket').hidden=true;$('topCount').hidden=true;$('check').hidden=false;$('email').textContent=j.email||'';if(j.open===false)msg('目前尚未開放報到。');else msg();}}
+function show(j){$('login').hidden=true;me=assignStaffRole(j.me);roster=(j.roster||[]).map(assignStaffRole);if(me){$('check').hidden=true;$('ticket').hidden=false;$('person').textContent=me.name;$('personTeam').innerHTML=chip(me.team);$('at').textContent='報到時間 '+me.at.replace('T',' ').replace('+08:00','');$('am').textContent=me.am?'第 '+me.am+' 組｜'+AM_LEADERS[me.am]:me.role||'待同工分配';$('pm').textContent=me.pm?'第 '+me.pm+' 組｜'+PM_LABELS[me.pm]:me.role?'大哥姊':'待同工分配';renderPmIdentity();renderRoster();updateClock();}else{$('ticket').hidden=true;$('topCount').hidden=true;$('check').hidden=false;$('email').textContent=j.email||'';if(j.open===false)msg('目前尚未開放報到。');else msg();}}
 async function status(timeout){
   try{show(await api('status',{},timeout));}
   catch(error){
