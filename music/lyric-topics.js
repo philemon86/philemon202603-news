@@ -21,7 +21,7 @@ const knownLyricTopics = `
   困苦 奉獻 信實 為主 旅途 堅強 創造 罪惡 認識 聲音 謙卑 歡欣 天使 天堂 失去
   至高 奇妙 孤單 承受 冠冕 勇敢 迷惘 堅固 徬徨 敬拜 試探 話語 滿足 憂慮 遵行
   懇求 臨到 顯明 不能 全然 如今 安息 安歇 更新 明白 相愛 重新 缺乏 高聲 得力
-  尊貴 尋求 感動 領受 學習 離開 權能 歡呼 lord
+  尊貴 尋求 感動 領受 學習 離開 權能 歡呼 Lord
 `.trim().split(/\s+/);
 const englishTopics = new Set('god jesus lord love grace faith hope glory peace praise heaven prayer life light holy hallelujah'.split(' '));
 

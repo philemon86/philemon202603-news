@@ -330,6 +330,8 @@
   const glyphCache = new Map();
   const FEATURED_SCORE = /^H(?:24[1-9]|25[0-2])(?:-|$)/;
   const MAX_GLYPH_SLOPE = Math.sin(.27);
+  const IDLE_SCROLL_DELAY = 2000;
+  const IDLE_SCROLL_SPEED = 15;
   const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
   const detailLink = $('floatingDetailLink');
   const detailButton = $('readFloatingLyrics');
@@ -345,6 +347,8 @@
   let playingAtlas;
   let scrollY = 0;
   let scrollVel = 0;
+  let idleScrollAt = performance.now() + IDLE_SCROLL_DELAY;
+  const pressedPointers = new Set();
   let flowTime = 0;
   let frame = 0;
   let lastFrame = 0;
@@ -354,6 +358,31 @@
   let rulerDragging = false;
   let lastRipple = -Infinity;
   let pluckPlayTimer = null;
+
+  function postponeIdleScroll() {
+    idleScrollAt = performance.now() + IDLE_SCROLL_DELAY;
+  }
+
+  window.addEventListener('pointerdown', event => {
+    pressedPointers.add(event.pointerId);
+    postponeIdleScroll();
+  }, { passive: true, capture: true });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, event => {
+      pressedPointers.delete(event.pointerId);
+      postponeIdleScroll();
+    }, { passive: true, capture: true });
+  }
+  for (const type of ['pointermove', 'keydown', 'focusin']) {
+    window.addEventListener(type, postponeIdleScroll, { passive: true });
+  }
+  window.addEventListener('blur', () => {
+    pressedPointers.clear();
+    gesture = null;
+    rulerDragging = false;
+    scrollVel = 0;
+    postponeIdleScroll();
+  });
 
   function resetGlyphs() {
     const family = document.documentElement.lang === 'zh-Hans'
@@ -463,6 +492,7 @@
     syncUI();
   }));
   reducedMotion.addEventListener('change', () => {
+    postponeIdleScroll();
     ripple.clear();
     requestFrame();
   });
@@ -479,6 +509,7 @@
   }
 
   function moveBy(amount) {
+    postponeIdleScroll();
     if (reducedMotion.matches) scrollY += amount;
     else scrollVel = clamp(scrollVel + amount * 4, -1300, 1300);
     requestFrame();
@@ -683,6 +714,11 @@
       scrollVel *= Math.exp(-6.1 * dt);
       if (Math.abs(scrollVel) < .4) scrollVel = 0;
     }
+    if (moving && filteredSongs.length && now > idleScrollAt && !scrollVel && !gesture &&
+        !rulerDragging && !pressedPointers.size && !detailLink.contains(document.activeElement)) {
+      const ramp = Math.min(1, (now - idleScrollAt) / 850);
+      scrollY += IDLE_SCROLL_SPEED * ramp * dt;
+    }
     ripple.update(now);
     sctx.setTransform(1, 0, 0, 1, 0, 0);
     sctx.clearRect(0, 0, stringsCanvas.width, stringsCanvas.height);
@@ -729,9 +765,14 @@
     window.__pauseOceanBackground?.(paused);
   }
 
-  for (const id of ['details', 'filterDrawer', 'lyricIntro']) $(id)?.addEventListener('close', requestFrame);
+  for (const id of ['details', 'filterDrawer', 'lyricIntro']) $(id)?.addEventListener('close', () => {
+    postponeIdleScroll();
+    requestFrame();
+  });
   document.addEventListener('visibilitychange', () => {
     lastFrame = 0;
+    pressedPointers.clear();
+    postponeIdleScroll();
     requestFrame();
   });
 
