@@ -15,7 +15,7 @@
   let filteredSongs = [];
 
   // 試聽開關控制曲目音檔，波浪音效由播放器音量與靜音控制。
-  let soundEnabled = true;
+  let auditionEnabled = true;
   const songsByCode = new Map(data.map(song => [song.id, song]));
 
   const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
@@ -33,16 +33,15 @@
   }
 
   // ======================================================================
-  // 1. 網站聲音開關
+  // 1. 曲目試聽開關
   // ======================================================================
   const soundButton = $('auditionSwitch');
   const instrumentButton = $('instrumentButton');
 
   soundButton.addEventListener('click', () => {
-    soundEnabled = !soundEnabled;
-    soundButton.setAttribute('aria-checked', String(soundEnabled));
-    if (!soundEnabled) {
-      stopWaveSounds();
+    auditionEnabled = !auditionEnabled;
+    soundButton.setAttribute('aria-checked', String(auditionEnabled));
+    if (!auditionEnabled) {
       clearTimeout(pluckPlayTimer);
       request++;
       audio.pause();
@@ -149,10 +148,10 @@
   }
 
   function warmWaveBank() {
-    if (!soundEnabled || navigator.connection?.saveData) return;
+    if (navigator.connection?.saveData) return;
     const loadSelected = () => {
       const bank = WAVE_BANKS[instrument];
-      if (soundEnabled && !bank.buffer) loadWaveBank(bank);
+      if (!bank.buffer) loadWaveBank(bank);
     };
     if (window.requestIdleCallback) window.requestIdleCallback(loadSelected, { timeout: 1200 });
     else setTimeout(loadSelected, 250);
@@ -162,7 +161,7 @@
   else window.addEventListener('load', warmWaveBank, { once: true });
 
   function unlockWaveSound() {
-    if (!soundEnabled || audio.muted || !audio.volume) return;
+    if (audio.muted || !audio.volume) return;
     const ctx = ensureAudioCtx();
     if (ctx) prepareWaveBank(ctx, WAVE_BANKS[instrument]);
   }
@@ -199,14 +198,14 @@
   }
 
   function playWaveChord(tone, strength, chord) {
-    if (!soundEnabled || audio.muted || !audio.volume) return;
+    if (audio.muted || !audio.volume) return;
     const ctx = ensureAudioCtx();
     if (!ctx) return;
     const bank = WAVE_BANKS[instrument];
     const hit = ++latestWaveHit;
     const touchedAt = performance.now();
     const play = () => {
-      if (!soundEnabled || !bank.buffer || hit !== latestWaveHit || audio.muted || !audio.volume ||
+      if (!bank.buffer || hit !== latestWaveHit || audio.muted || !audio.volume ||
           document.hidden || performance.now() - touchedAt > 650) return;
       const keys = OCEAN_CHORDS[tone];
       const when = ctx.currentTime + .008;
@@ -219,7 +218,7 @@
     else prepareWaveBank(ctx, bank)?.then(play);
   }
 
-  const isPlaying = () => soundEnabled && !audio.paused && !audio.ended;
+  const isPlaying = () => auditionEnabled && !audio.paused && !audio.ended;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const buy = (s) => s.product === false
     ? ''
@@ -428,7 +427,7 @@
     window.__injectOceanRipple?.(x, y, .4 + strength * .4);
 
     const song = songForRow(row);
-    if (soundEnabled && song && canListen(song)) {
+    if (auditionEnabled && song && canListen(song)) {
       clearTimeout(pluckPlayTimer);
       pluckPlayTimer = setTimeout(() => play(song), 150);
     }
@@ -962,7 +961,7 @@
     const activePlay = isPlaying();
     window.__oceanEnergy = activePlay ? 0.72 : 0;
     requestFrame();
-    $('playerBar').classList.toggle('is-active', Boolean(current) && soundEnabled);
+    $('playerBar').classList.toggle('is-active', Boolean(current) && auditionEnabled);
     $('toggle').innerHTML = activePlay ? ICON_PAUSE : ICON_PLAY;
     $('toggle').setAttribute('aria-label', activePlay ? '暫停' : '播放');
     ['toggle', 'previous', 'next', 'nowTitle'].forEach((id) => { $(id).disabled = !current; });
@@ -989,11 +988,11 @@
 
   async function play(s, newQueue = true) {
     if (!s || s.v !== 'P') return;
-    if (!soundEnabled) {
+    if (!auditionEnabled) {
       soundButton.classList.remove('is-pulsing');
       void soundButton.offsetWidth;
       soundButton.classList.add('is-pulsing');
-      showQuietToast('網站聲音已關閉，請按上方喇叭開啟。');
+      showQuietToast('曲目試聽已關閉，請按上方喇叭開啟。');
       return;
     }
     if (current?.id === s.id) {
@@ -1030,7 +1029,7 @@
   }
 
   function step(direction) {
-    if (!current || !queue.length || !soundEnabled) return;
+    if (!current || !queue.length || !auditionEnabled) return;
     const i = queue.findIndex((s) => s.id === current.id);
     play(queue[(i + direction + queue.length) % queue.length], false);
   }
@@ -1181,7 +1180,7 @@
   audio.onplaying = () => { $('playerStatus').textContent = ''; };
   audio.onwaiting = () => { $('playerStatus').textContent = '音訊緩衝中…'; };
   audio.onerror = () => {
-    if (!current || !soundEnabled) return;
+    if (!current || !auditionEnabled) return;
     $('playerStatus').textContent = '音訊暫時無法載入，請按播放重試。';
     syncUI();
   };
