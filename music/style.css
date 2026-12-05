@@ -263,7 +263,8 @@ a { color: inherit; text-decoration: none; touch-action: manipulation; }
   color: var(--ocean-abyss);
 }
 
-.sound-button[aria-checked="false"] {
+.sound-button[aria-checked="false"],
+.instrument-button[data-muted] {
   background: rgba(6, 26, 41, 0.5);
   color: var(--ink-dim);
 }

@@ -74,7 +74,7 @@
     [57, 50, 54], [59, 47, 50], [62, 45, 54],
     [64, 45, 61], [66, 50, 57], [69, 50, 54]
   ];
-  const instruments = Object.keys(WAVE_BANKS);
+  const instruments = [...Object.keys(WAVE_BANKS), 'off'];
   const instrumentIcons = instrumentButton.querySelectorAll('[data-instrument-icon]');
   let instrument = instruments[0];
   let audioCtx;
@@ -84,9 +84,10 @@
 
   instrumentButton.addEventListener('click', () => {
     instrument = instruments[(instruments.indexOf(instrument) + 1) % instruments.length];
-    const { label } = WAVE_BANKS[instrument];
-    instrumentButton.title = label;
-    instrumentButton.setAttribute('aria-label', `切換樂器，目前為${label}`);
+    const label = WAVE_BANKS[instrument]?.label;
+    instrumentButton.title = label || '觸碰音效已關閉';
+    instrumentButton.setAttribute('aria-label', label ? `切換樂器，目前為${label}` : '切換樂器，觸碰音效已關閉');
+    instrumentButton.toggleAttribute('data-muted', !label);
     for (const icon of instrumentIcons) {
       icon.toggleAttribute('hidden', icon.dataset.instrumentIcon !== instrument);
     }
@@ -151,7 +152,7 @@
     if (navigator.connection?.saveData) return;
     const loadSelected = () => {
       const bank = WAVE_BANKS[instrument];
-      if (!bank.buffer) loadWaveBank(bank);
+      if (bank && !bank.buffer) loadWaveBank(bank);
     };
     if (window.requestIdleCallback) window.requestIdleCallback(loadSelected, { timeout: 1200 });
     else setTimeout(loadSelected, 250);
@@ -161,9 +162,10 @@
   else window.addEventListener('load', warmWaveBank, { once: true });
 
   function unlockWaveSound() {
-    if (audio.muted || !audio.volume) return;
+    const bank = WAVE_BANKS[instrument];
+    if (!bank || audio.muted || !audio.volume) return;
     const ctx = ensureAudioCtx();
-    if (ctx) prepareWaveBank(ctx, WAVE_BANKS[instrument]);
+    if (ctx) prepareWaveBank(ctx, bank);
   }
 
   function fadeVoice(voice) {
@@ -198,10 +200,10 @@
   }
 
   function playWaveChord(tone, strength, chord) {
-    if (audio.muted || !audio.volume) return;
+    const bank = WAVE_BANKS[instrument];
+    if (!bank || audio.muted || !audio.volume) return;
     const ctx = ensureAudioCtx();
     if (!ctx) return;
-    const bank = WAVE_BANKS[instrument];
     const hit = ++latestWaveHit;
     const touchedAt = performance.now();
     const play = () => {
