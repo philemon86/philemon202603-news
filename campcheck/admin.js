@@ -18,8 +18,18 @@ function render(){
     const details=(current?'現在 '+current[3]+'｜'+current[2]:'')+(next?'　下一站 '+next[0]+' '+next[3]:'');
     return card(label,g.checked+'／'+g.total,`<small>${esc(details)}</small>`);
   }).join('');
-  $('afternoon').innerHTML=stats.pm.filter(g=>g.group<=6).sort((a,b)=>(a.group||7)-(b.group||7))
-    .map(g=>card(g.group?'第 '+g.group+' 組｜'+PM_LABELS[g.group]:'待分配',g.checked+'／'+g.total)).join('');
+  const pmPlaces=['','1F展區','1F泡茶區','2F會堂','2F副堂','2F展區','3F展區'];
+  const pmLeaders=['','呂昕雅','黃琮道','洪上峰','張敏柔','林玉瓊、林琦玉、林琦偉','黃畀予'];
+  const pmGroups=stats.pm.filter(g=>Number(g.group)>=1&&Number(g.group)<=6);
+  const tourCards=[1,2,3].map(n=>{
+    const members=pmGroups.filter(g=>Math.ceil(Number(g.group)/2)===n);
+    const checked=members.reduce((sum,g)=>sum+Number(g.checked||0),0),total=members.reduce((sum,g)=>sum+Number(g.total||0),0);
+    const route=[[1,2,3],[2,3,1],[3,1,2]][n-1].map(x=>x+'F').join(' → ');
+    return card('參展第 '+n+' 大組（'+(n*2-1)+'＋'+(n*2)+'）',checked+'／'+total,'<small>14:00–15:00｜'+esc(route)+'</small>');
+  }).join('');
+  const discussionCards=stats.pm.filter(g=>Number(g.group)>=0&&Number(g.group)<=6).sort((a,b)=>(Number(a.group)||7)-(Number(b.group)||7))
+    .map(g=>{const n=Number(g.group);return card(n?'科系第 '+n+' 組｜'+PM_LABELS[n]:'待分配',g.checked+'／'+g.total,n?'<small>15:30–16:00｜'+esc(pmPlaces[n])+'<br>帶領：'+esc(pmLeaders[n])+'</small>':'');}).join('');
+  $('afternoon').innerHTML=tourCards+discussionCards;
 }
 async function refresh(){
   try{
