@@ -257,6 +257,7 @@
   const buy = (s) => s.product === false
     ? ''
     : 'https://www.pbooks.com.tw/products/' + (s.product || s.id.toLowerCase());
+  const scorePrice = (s) => s.product === false || s.pr == null ? null : Number(s.pr);
   const source = (s) => 'https://raw.githubusercontent.com/philemon86/tjc-music/' + (s.audioRef || 'main') + '/' + encodeURIComponent(s.s || s.id) + '.mp3';
   const time = (n) => Number.isFinite(n) ? Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0') : '0:00';
 
@@ -264,7 +265,8 @@
   // 3. 原站資料索引與「純歌詞緊密字塊」快取
   // ======================================================================
   [...new Set(data.map((s) => s.c))].sort((a, b) => a.localeCompare(b, 'zh-Hant')).forEach((s) => $('author').add(new Option(s, s)));
-  [...new Set(data.map((s) => +s.pr))].sort((a, b) => a - b).forEach((s) => $('price').add(new Option('NT$ ' + s, s)));
+  [...new Set(data.map(scorePrice).filter(Number.isFinite))]
+    .sort((a, b) => a - b).forEach((s) => $('price').add(new Option('NT$ ' + s, s)));
 
   const lyricByCode = window.SCORE_LYRICS || {};
   const lyricsFor = (song) => lyricByCode[song.lyricsRef || song.id] || '';
@@ -814,12 +816,13 @@
 
   function computeFilteredWithMatches() {
     const terms = searchTerms();
+    const selectedPrice = $('price').value;
     const results = [];
     for (const s of data) {
       if (!(filter === 'all' || (filter === 'ranking' ? s.v === 'P' : canListen(s)))) continue;
       if (filter === 'ranking' && !ranking.rows.some((row) => row.id === s.id)) continue;
       if ($('author').value && s.c !== $('author').value) continue;
-      if ($('price').value && String(s.pr) !== $('price').value) continue;
+      if (selectedPrice && scorePrice(s) !== Number(selectedPrice)) continue;
 
       const match = evaluateSongMatch(s, terms);
       if (!match.matched) continue;
@@ -830,7 +833,7 @@
       filter === 'ranking'
         ? (ranking.rows.find((r) => r.id === b.song.id)?.count || 0) - (ranking.rows.find((r) => r.id === a.song.id)?.count || 0) || a.song.id.localeCompare(b.song.id, undefined, { numeric: true })
         : $('sort').value === 'price'
-          ? a.song.pr - b.song.pr
+          ? (scorePrice(a.song) ?? Number.MAX_SAFE_INTEGER) - (scorePrice(b.song) ?? Number.MAX_SAFE_INTEGER)
           : $('sort').value === 'pages'
             ? a.song.pg - b.song.pg
             : a.song.id.localeCompare(b.song.id, undefined, { numeric: true });
@@ -890,13 +893,15 @@
     }
 
     const productUrl = buy(s);
+    const amount = scorePrice(s);
+    const offerLabel = amount !== null ? ` · NT$ ${amount}` : !productUrl ? ' · 僅供試聽' : '';
     return `<article class="drawer-song-row ${isCur ? 'is-current' : ''}" data-code="${s.id}">
       <button type="button" class="drawer-song-meta" aria-haspopup="dialog" aria-controls="details" data-drawer-detail="${s.id}">
         <span class="drawer-title-line">
           <span class="drawer-song-title">${titleHtml}</span>
           ${badgesHtml}
         </span>
-        <span class="drawer-song-sub">${esc(s.id)} · ${authorLine} · NT$ ${s.pr}</span>
+        <span class="drawer-song-sub">${esc(s.id)} · ${authorLine}${offerLabel}</span>
         ${snippetHtml}
       </button>
       ${productUrl ? `<a class="drawer-detail-btn" href="${productUrl}" target="_blank" rel="noopener" aria-label="選購 ${esc(s.n)} 樂譜">商品 ↗</a>` : ''}
@@ -1117,6 +1122,7 @@
 
   function detail(song) {
     const productUrl = buy(song);
+    const amount = scorePrice(song);
     $('detailCode').textContent = song.id;
     $('detailHeading').textContent = PhilemonLanguage.text(song.n);
     $('detailByline').textContent = song.c === song.l
@@ -1125,7 +1131,7 @@
     $('detailActions').innerHTML = `${canListen(song)
       ? `<button type="button" data-detail-play="${song.id}">▶ 試聽歌曲</button>`
       : '<span style="color:var(--ink-dim);font-size:.82rem">目前無試聽音訊</span>'}
-      ${productUrl ? `<a href="${productUrl}" target="_blank" rel="noopener">前往商品頁 ↗</a>` : ''}`;
+      ${productUrl ? `<a href="${productUrl}" target="_blank" rel="noopener">前往商品頁 ↗</a>` : '<span>僅供試聽</span>'}`;
 
     const topics = topicsFor(song);
     const keywords = lyricTopics.filter((topic) => topics.has(topic.key)).slice(0, 8);
@@ -1135,8 +1141,8 @@
       <aside class="detail-margin">
         <section class="score-information">
           <h3>樂譜資訊</h3>
-          <dl><dt>頁數</dt><dd>${song.pg} 頁</dd><dt>價格</dt><dd>NT$ ${song.pr}</dd></dl>
-          ${song.s ? `<p class="note">此編制使用同曲共用試聽音訊（${esc(song.s)}）。</p>` : ''}
+          <dl><dt>頁數</dt><dd>${song.pg} 頁</dd>${amount !== null ? `<dt>價格</dt><dd>NT$ ${amount}</dd>` : ''}</dl>
+          ${song.s && song.s !== song.id ? `<p class="note">此編制使用同曲共用試聽音訊（${esc(song.s)}）。</p>` : ''}
         </section>
         ${keywords.length ? `<section class="detail-topics" aria-label="本曲標籤">
           <h3>本曲標籤</h3>
