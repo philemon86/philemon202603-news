@@ -15,8 +15,8 @@ window.LyricCurrents = (() => {
 
   // Reuse rasterized type across frames and keep a small texture per atlas page.
   class GlyphAtlas {
-    constructor(fontSize, family, pixelRatio, color) {
-      this.font = `400 ${fontSize * pixelRatio}px ${family}`;
+    constructor(fontSize, family, pixelRatio, color, weight = 400) {
+      this.font = `${weight} ${fontSize * pixelRatio}px ${family}`;
       this.pixelRatio = pixelRatio;
       this.color = color;
       this.pageSize = 512;

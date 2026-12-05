@@ -245,6 +245,8 @@
     song.id,
     Math.random() + (canListen(song) ? 0 : .48) + (earlyCode.test(song.id) ? 2 : 0)
   ]));
+  const playableSequence = data.filter(canListen)
+    .sort((a, b) => sequenceOrder.get(a.id) - sequenceOrder.get(b.id));
   const lyricSearch = (value) => PhilemonLanguage.normalize(value).replace(/[\p{P}\p{Z}\s]/gu, '');
 
   const { topics: lyricTopics, byVerse: topicKeysByVerse } = buildLyricTopics(
@@ -326,6 +328,7 @@
   document.querySelector('[data-filter="playable"] span').textContent = data.filter(canListen).length;
 
   const { clamp, wrap, GlyphAtlas, RippleField, createCurrent, contourY, traceCurrent } = window.LyricCurrents;
+  const wideLayout = window.matchMedia('(min-width: 768px) and (min-height: 600px), (min-width: 768px) and (pointer: fine)');
   const ripple = new RippleField();
   const glyphCache = new Map();
   const FEATURED_SCORE = /^H(?:24[1-9]|25[0-2])(?:-|$)/;
@@ -341,6 +344,7 @@
   const rowStates = new Map();
   let canvasW = 0;
   let canvasH = 0;
+  let wideLyrics = false;
   let rowH = 50;
   let dpr = 1;
   let atlas;
@@ -388,10 +392,11 @@
     const family = document.documentElement.lang === 'zh-Hans'
       ? '"Philemon Noto Serif SC", "Songti SC", SimSun, serif'
       : '"Philemon Serif TC", "Noto Serif TC", "Songti TC", serif';
-    const size = canvasW <= 640 ? 14 : 15;
-    const pixelRatio = Math.max(1.5, dpr * 1.25);
-    atlas = new GlyphAtlas(size, family, pixelRatio, '#f4efe6');
-    playingAtlas = new GlyphAtlas(size, family, pixelRatio, '#ffeabc');
+    const size = wideLyrics ? 17 : canvasW <= 640 ? 14 : 15;
+    const weight = wideLyrics ? 500 : 400;
+    const pixelRatio = Math.max(1.5, dpr * (wideLyrics ? 1.5 : 1.25));
+    atlas = new GlyphAtlas(size, family, pixelRatio, '#f4efe6', weight);
+    playingAtlas = new GlyphAtlas(size, family, pixelRatio, '#ffeabc', weight);
     glyphCache.clear();
     requestFrame();
   }
@@ -407,7 +412,7 @@
     let width = 0;
     const glyphs = chars.map(char => {
       const type = atlas.measure(char);
-      const glyph = { type: char.trim() ? type : null, center: width + type.advance * .5 };
+      const glyph = { type: char.trim() ? atlas.rasterize(type) : null, center: width + type.advance * .5 };
       width += type.advance;
       return glyph;
     });
@@ -468,24 +473,29 @@
     const oldHeight = rowH;
     const oldWidth = canvasW;
     const oldDpr = dpr;
+    const wasWide = wideLyrics;
     canvasW = window.innerWidth;
     canvasH = window.innerHeight;
+    wideLyrics = wideLayout.matches;
     rowH = canvasW <= 640 ? 50 : 54;
     scrollY = scrollY * rowH / oldHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, canvasW <= 640 ? 1.5 : 1.75);
+    const deviceDpr = window.devicePixelRatio || 1;
+    dpr = wideLyrics ? clamp(deviceDpr, 1.5, 2) : Math.min(deviceDpr, canvasW <= 640 ? 1.5 : 1.75);
     const width = Math.round(canvasW * dpr);
     const height = Math.round(canvasH * dpr);
     if (stringsCanvas.width !== width) stringsCanvas.width = width;
     if (stringsCanvas.height !== height) stringsCanvas.height = height;
+    sctx.imageSmoothingQuality = wideLyrics ? 'medium' : 'low';
     if (oldWidth !== canvasW) rowStates.clear();
     ripple.resize(canvasW, canvasH);
-    if (!atlas || oldHeight !== rowH || oldDpr !== dpr) resetGlyphs();
+    if (!atlas || oldHeight !== rowH || oldDpr !== dpr || wasWide !== wideLyrics) resetGlyphs();
     else requestFrame();
   }
 
   window.addEventListener('resize', resizeStrings, { passive: true });
+  wideLayout.addEventListener('change', resizeStrings);
   resizeStrings();
-  document.fonts?.ready.then(resetGlyphs);
+  document.fonts?.addEventListener('loadingdone', resetGlyphs);
   document.querySelectorAll('[data-language]').forEach(button => button.addEventListener('click', () => {
     resetGlyphs();
     refreshList();
@@ -647,7 +657,7 @@
     let along = 0;
     let normal = 0;
     let arcStart = 0;
-    sctx.globalAlpha = playing ? .96 : current.opacity;
+    sctx.globalAlpha = playing ? .96 : wideLyrics ? .16 + current.opacity * .84 : current.opacity;
 
     for (let origin = start; origin < extent; origin += period) {
       let lo = 0;
@@ -676,9 +686,7 @@
           normal = (dy * run - dx * rise) / length;
           sctx.setTransform(run * dpr, rise * dpr, -rise * dpr, run * dpr, x[from] * dpr, y[from] * dpr);
         }
-        const type = playing
-          ? playingAtlas.rasterize(playingAtlas.measure(glyph.type.char))
-          : atlas.rasterize(glyph.type);
+        const type = playing ? glyph.highlight : glyph.type;
         const offset = distance - arcStart;
         sctx.drawImage(type.bitmap, type.x, type.y, type.width, type.height,
           offset * along - type.left * scale, offset * normal - type.top * scale,
@@ -732,6 +740,17 @@
       if (thumb.style.top !== marker) thumb.style.top = marker;
 
       const activeSongId = isPlaying() ? current?.id : null;
+      // Complete atlas writes before sampling the same canvases to draw the frame.
+      for (let row = lo; row <= hi; row++) {
+        const song = songForRow(row);
+        const stream = getSongGlyphs(song);
+        if (song.id === activeSongId && !stream.highlighted) {
+          for (const glyph of stream.glyphs) {
+            if (glyph.type) glyph.highlight = playingAtlas.rasterize(playingAtlas.measure(glyph.type.char));
+          }
+          stream.highlighted = true;
+        }
+      }
       for (let row = lo; row <= hi; row++) {
         const song = songForRow(row);
         const lane = currentFor(row);
@@ -1030,7 +1049,7 @@
   }
 
   async function play(s, newQueue = true) {
-    if (!s || s.v !== 'P') return;
+    if (!s || !canListen(s)) return;
     if (!auditionEnabled) {
       soundButton.classList.remove('is-pulsing');
       void soundButton.offsetWidth;
@@ -1044,8 +1063,11 @@
         return;
       }
     } else {
-      if (newQueue) queue = filteredSongs.filter((v) => v.v === 'P');
-      if (!queue.some((v) => v.id === s.id)) queue = [s];
+      if (newQueue) {
+        const matches = filteredSongs.filter(canListen);
+        queue = matches.length > 1 && matches.some((track) => track.id === s.id)
+          ? matches : playableSequence;
+      }
       current = s;
       PhilemonAnalytics.select(s);
       audio.src = source(s);
@@ -1228,8 +1250,7 @@
     syncUI();
   };
   audio.onended = () => {
-    const i = queue.findIndex((s) => s.id === current?.id);
-    if (i >= 0 && i < queue.length - 1) play(queue[i + 1], false);
+    if (audio.ended && auditionEnabled && queue.length > 1) step(1);
     else syncUI();
   };
   audio.ontimeupdate = () => {
