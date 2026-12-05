@@ -43,6 +43,7 @@
 .transport-teams .transport-team.own-team{outline:2px solid #315c4d;outline-offset:1px}
 .transport-note{font-size:11px;margin:8px 0 0}
 @media(max-width:360px){.transport-card{grid-template-columns:68px minmax(0,1fr);gap:6px;padding:7px}.transport-icon{width:68px}}
+.admin-embedded{width:100%!important;border:0!important;background:transparent!important;min-height:0!important}.admin-embedded .appheader,.admin-embedded footer,.admin-embedded #participants,.admin-embedded #topCount,.admin-embedded #refresh,.admin-embedded #logout{display:none!important}.admin-embedded main{padding:0!important;max-width:none!important}.admin-embedded #previewControls{max-width:none!important;border:1px solid var(--line)!important;margin-bottom:12px!important}.admin-embedded #previewStudent{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px}.admin-embedded #previewStudent label{grid-row:1}.admin-embedded #previewStudent select{grid-row:2;width:100%;min-width:0}.admin-embedded .ticket-disclosure:has(.allocation){display:none}.admin-embedded #eventViewNav{position:static;max-width:none}.admin-embedded #publicNow,.admin-embedded #publicFlow{max-width:none}.admin-embedded #at{display:none}.admin-embedded #ticket .success>div:first-child{display:none}.admin-embedded #previewControls select{font-size:16px}@media(max-width:480px){.admin-embedded #previewStudent{display:block}}
 </style></head><body class="camp-student"><header class="appheader">
 <div class="header-inner">
   <span class="header-mark" aria-hidden="true">✣</span>
@@ -351,6 +352,13 @@ function renderRoster(){
 }
 function show(j){$('login').hidden=true;me=assignStaffRole(j.me);roster=(j.roster||[]).map(assignStaffRole);if(me){$('check').hidden=true;$('ticket').hidden=false;$('person').textContent=me.name;$('personTeam').innerHTML=chip(me.team);$('at').textContent='報到時間 '+me.at.replace('T',' ').replace('+08:00','');$('am').textContent=me.am?'第 '+me.am+' 組｜'+AM_LEADERS[me.am]:me.role||'待同工分配';$('pm').textContent=me.pm?'第 '+me.pm+' 組｜'+PM_LABELS[me.pm]:me.role?'大哥姊':'待同工分配';renderPmIdentity();renderDiscussion();if(window.campRenderTransport)window.campRenderTransport(me);renderRoster();updateClock();}else{$('ticket').hidden=true;$('topCount').hidden=true;$('check').hidden=false;$('email').textContent=j.email||'';if(j.open===false)msg('目前尚未開放報到。');else msg();}}
 
+const adminEmbed=new URLSearchParams(location.search).get('embed')==='admin';
+if(adminEmbed){
+ document.body.classList.add('admin-embedded');
+ const box=$('previewControls');
+ box.querySelector('h2').textContent='團契 × 科系小組｜學生視角';
+ box.querySelector('p').textContent='任選團契及科系小組，查看該組學生的活動資訊。這是介面預覽，不代表真實個人報到狀態；即時人數請回到統計分頁。';
+}
 const previewTeamAm={"中百合":1,"東海":1,"中興":2,"逢甲":2,"朝陽":3,"彰真":3,"羅以":3,"苗栗":3,"小羊":3};
 const exampleRoster=Object.keys(previewTeamAm).map((team,i)=>({name:"範例學生"+(i+1),team,am:previewTeamAm[team],pm:i%6+1,checked:i%2===0}));
 function preview(){
@@ -360,7 +368,8 @@ function preview(){
  const team=role==='staff'?'大哥姊':$('previewTeam').value;
  const sample={name:role==='staff'?$('previewStaffName').value:'範例學生',team,am:previewTeamAm[team]||0,pm:role==='staff'?0:Number($('previewPm').value),at:'2026-12-06T08:40:00+08:00',checked:true};
  lastSchedule='';discussionKey='';
- show({me:sample,roster:[sample,...exampleRoster]});
+ show({me:sample,roster:adminEmbed?[]:[sample,...exampleRoster]});
+ if(adminEmbed){$('topCount').hidden=true;$('person').textContent=role==='staff'?sample.name:team+'｜學生視角';$('ticket').querySelectorAll('.ticket-disclosure').forEach(d=>{if(d.querySelector('#amSchedule'))d.open=true;});}
 }
 for(const id of ['previewRole','previewTeam','previewPm','previewStaffName'])$(id).addEventListener('change',preview);
 $('previewPersonal').onclick=()=>{if($('previewRole').value==='public'){$('previewRole').value='student';preview();}$('eventPersonalTab').click();};
@@ -369,4 +378,5 @@ $('search').oninput=renderRoster;$('clearSearch').onclick=()=>{$('search').value
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('#tabs button').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderRoster();};
 $('refresh').onclick=preview;$('logout').onclick=()=>{$('previewRole').value='public';preview();};
 $('copyCheckin').onclick=()=>{$('copyCheckinState').textContent='預覽模式，不會送出資料。';};
-$('retryLogin').hidden=true;preview();setInterval(updateClock,1000);</script></body></html>
+$('retryLogin').hidden=true;preview();setInterval(updateClock,1000);
+if(adminEmbed&&window.parent!==window){let previous=0;const reportSize=()=>{const height=Math.ceil(document.body.getBoundingClientRect().height);if(height>0&&height!==previous){previous=height;window.parent.postMessage({type:'camp-preview-height',height},location.origin);}};if(typeof ResizeObserver!=='undefined')new ResizeObserver(reportSize).observe(document.body);window.addEventListener('load',reportSize);reportSize();}</script></body></html>
