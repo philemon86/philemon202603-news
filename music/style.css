@@ -144,16 +144,6 @@ html, body {
   animation: mistDrift 19s linear infinite alternate;
 }
 
-#oceanCaustics {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  mask-image: radial-gradient(ellipse 82% 73% at 57% 65%, #000 12%, #000a 64%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 82% 73% at 57% 65%, #000 12%, #000a 64%, transparent 100%);
-}
-
 @keyframes liquidGlassFlowA {
   0%   { transform: translate3d(-8%, -4%, 0) rotate(-2deg) scale(1.04); }
   50%  { transform: translate3d(4%, 3%, 0) rotate(1.5deg) scale(1.08); }
