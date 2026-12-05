@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=afbeacd87c">
+  <link rel="stylesheet" href="style.css?v=a446aa5f48">
   <link rel="stylesheet" href="lyric-intro.css?v=3f9a328854">
 </head>
 <body>
@@ -34,28 +34,27 @@
     <button type="button" class="brand" id="brandResetBtn" title="回到水面起點">TJC MUSIC</button>
 
     <div class="header-right">
-      <div id="soundControl">
-        <button type="button" class="sound-menu-button" id="soundMenuButton" aria-expanded="false" aria-controls="soundPanel" aria-label="音效設定" title="音效設定">
+      <div class="sound-controls" role="group" aria-label="聲音控制">
+        <button type="button" class="sound-button" id="auditionSwitch" role="switch" aria-checked="true" aria-label="網站聲音" title="網站聲音">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 17V5l9-2v12M12 21l2.5 2.5L17 21"/>
-            <circle cx="6.5" cy="17" r="2.5"/>
-            <circle cx="15.5" cy="15" r="2.5"/>
+            <path d="M3.5 9h4l5-4v14l-5-4h-4z"/>
+            <path class="sound-on-icon" d="M16 9a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/>
+            <path class="sound-off-icon" d="m16.5 9.5 5 5m0-5-5 5"/>
           </svg>
         </button>
-        <div class="sound-panel" id="soundPanel" hidden>
-          <span id="waveSoundLabel">觸碰音效</span>
-          <div class="sound-instruments" role="group" aria-labelledby="waveSoundLabel">
-            <button type="button" data-wave-instrument="organ" aria-pressed="true">管風琴</button>
-            <button type="button" data-wave-instrument="piano" aria-pressed="false">鋼琴</button>
-            <button type="button" data-wave-instrument="guitar" aria-pressed="false">吉他</button>
-          </div>
-          <div class="sound-preview">
-            <span id="auditionLabel">曲目試聽</span>
-            <button type="button" class="audition-switch" id="auditionSwitch" role="switch" aria-checked="true" aria-labelledby="auditionLabel">
-              <span class="audition-knob" aria-hidden="true"></span>
-            </button>
-          </div>
-        </div>
+        <button type="button" class="sound-button instrument-button" id="instrumentButton" aria-label="切換樂器，目前為管風琴" title="管風琴">
+          <svg viewBox="0 0 24 24" data-instrument-icon="organ" aria-hidden="true">
+            <path d="M4 16V9h4v7m0 0V4h4v12m0 0V6h4v10m0 0v-5h4v5M3 16h18v4H3z"/>
+          </svg>
+          <svg viewBox="0 0 24 24" data-instrument-icon="piano" aria-hidden="true" hidden>
+            <rect x="3" y="5.5" width="18" height="13" rx="2"/>
+            <path d="M7.5 5.5v13m4.5-13v13m4.5-13v13M7.5 6v5m9-5v5"/>
+          </svg>
+          <svg viewBox="0 0 24 24" data-instrument-icon="guitar" aria-hidden="true" hidden>
+            <path d="m13 9.5 6-6 2 2-6 6c1.4 1.7 1.4 3.5.2 4.6-.7.7-1.6.8-2.6.8-.4 1.5-1.7 3.1-3.6 3.1-2.1 0-4-1.8-4-4 0-1.8 1.6-3.2 3.1-3.6 0-1 .2-1.9.9-2.6 1.2-1.1 2.7-1.1 4-.3z"/>
+            <circle cx="11.4" cy="13.8" r="1.15"/>
+          </svg>
+        </button>
       </div>
 
       <span class="lang-toggle" role="group" aria-label="選擇顯示語言" data-no-convert>
@@ -122,7 +121,7 @@
         <select id="author" aria-label="篩選作曲者"><option value="">所有作曲者</option></select>
         <select id="price" aria-label="篩選價格"><option value="">所有價格</option></select>
         <select id="sort" aria-label="排序">
-          <option value="sequence">預設順序</option>
+          <option value="sequence">隨機順序</option>
           <option value="code">代碼排序</option>
           <option value="price">價格由低到高</option>
           <option value="pages">頁數由少到多</option>
@@ -232,7 +231,7 @@
   <script src="lyric-topics.js?v=42f85df8a3"></script>
   <script src="ocean.js?v=f51ab7cda4"></script>
   <script src="lyric-currents.js?v=f905e02980"></script>
-  <script src="app.js?v=12e2d7156b"></script>
+  <script src="app.js?v=484322f33f"></script>
   <script src="lyric-intro.js?v=0c1643bdc6"></script>
 </body>
 </html>

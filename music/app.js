@@ -15,7 +15,7 @@
   let filteredSongs = [];
 
   // 試聽開關控制曲目音檔，波浪音效由播放器音量與靜音控制。
-  let auditionEnabled = true;
+  let soundEnabled = true;
   const songsByCode = new Map(data.map(song => [song.id, song]));
 
   const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
@@ -33,38 +33,20 @@
   }
 
   // ======================================================================
-  // 1. 音效設定與曲目試聽開關
+  // 1. 網站聲音開關
   // ======================================================================
-  const soundControl = $('soundControl');
-  const soundButton = $('soundMenuButton');
-  const soundPanel = $('soundPanel');
-  const auditionBtn = $('auditionSwitch');
+  const soundButton = $('auditionSwitch');
+  const instrumentButton = $('instrumentButton');
 
-  function setSoundPanel(open) {
-    soundPanel.hidden = !open;
-    soundButton.setAttribute('aria-expanded', String(open));
-  }
-
-  soundButton.addEventListener('click', () => setSoundPanel(soundPanel.hidden));
-  document.addEventListener('pointerdown', event => {
-    if (!soundPanel.hidden && !soundControl.contains(event.target)) setSoundPanel(false);
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !soundPanel.hidden) {
-      setSoundPanel(false);
-      soundButton.focus();
-    }
-  });
-
-  auditionBtn.addEventListener('click', () => {
-    auditionEnabled = !auditionEnabled;
-    auditionBtn.setAttribute('aria-checked', String(auditionEnabled));
-    if (!auditionEnabled) {
+  soundButton.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundButton.setAttribute('aria-checked', String(soundEnabled));
+    if (!soundEnabled) {
+      stopWaveSounds();
       clearTimeout(pluckPlayTimer);
       request++;
       audio.pause();
       $('playerStatus').textContent = '';
-      $('playerBar').classList.remove('is-active');
     }
     syncUI();
   });
@@ -75,15 +57,15 @@
   const SAMPLE_KEYS = [45, 48, 51, 54, 57, 60, 63, 66, 69];
   const WAVE_BANKS = {
     organ: {
-      url: 'audio/church-organ.mp3?v=b5938fdc6d', keys: SAMPLE_KEYS, slot: 1.90, duration: 1.74,
+      label: '管風琴', url: 'audio/church-organ.mp3?v=b5938fdc6d', keys: SAMPLE_KEYS, slot: 1.90, duration: 1.74,
       levels: [.28, .15, .11], delays: [0, .011, .022]
     },
     piano: {
-      url: 'audio/salamander-soft.mp3?v=4c4210c24d', keys: SAMPLE_KEYS, slot: 2.25, duration: 2.12,
+      label: '鋼琴', url: 'audio/salamander-soft.mp3?v=4c4210c24d', keys: SAMPLE_KEYS, slot: 2.25, duration: 2.12,
       levels: [.38, .16, .11], delays: [0, .018, .040]
     },
     guitar: {
-      url: 'audio/classical-guitar.mp3?v=4c09ffb296', keys: [45, 48, 50, 54, 57, 60, 63, 66, 69], slot: 2.10, duration: 1.97,
+      label: '吉他', url: 'audio/classical-guitar.mp3?v=4c09ffb296', keys: [45, 48, 50, 54, 57, 60, 63, 66, 69], slot: 2.10, duration: 1.97,
       levels: [.36, .17, .12], delays: [0, .025, .049]
     }
   };
@@ -93,33 +75,29 @@
     [57, 50, 54], [59, 47, 50], [62, 45, 54],
     [64, 45, 61], [66, 50, 57], [69, 50, 54]
   ];
-  let instrument = 'organ';
-  try {
-    const saved = localStorage.getItem('tjc-wave-instrument');
-    if (Object.hasOwn(WAVE_BANKS, saved)) instrument = saved;
-  } catch {}
-  const waveOptions = [...soundPanel.querySelectorAll('[data-wave-instrument]')];
-  for (const button of waveOptions) {
-    button.setAttribute('aria-pressed', String(button.dataset.waveInstrument === instrument));
-    button.addEventListener('click', () => chooseInstrument(button.dataset.waveInstrument));
-  }
-
+  const instruments = Object.keys(WAVE_BANKS);
+  const instrumentIcons = instrumentButton.querySelectorAll('[data-instrument-icon]');
+  let instrument = instruments[0];
   let audioCtx;
   let waveOutput;
   let latestWaveHit = 0;
   const waveVoices = new Set();
 
-  function chooseInstrument(name) {
-    if (instrument !== name) {
-      instrument = name;
-      latestWaveHit++;
-      for (const voice of waveVoices) fadeVoice(voice);
-      try { localStorage.setItem('tjc-wave-instrument', name); } catch {}
-      for (const button of waveOptions) {
-        button.setAttribute('aria-pressed', String(button.dataset.waveInstrument === name));
-      }
+  instrumentButton.addEventListener('click', () => {
+    instrument = instruments[(instruments.indexOf(instrument) + 1) % instruments.length];
+    const { label } = WAVE_BANKS[instrument];
+    instrumentButton.title = label;
+    instrumentButton.setAttribute('aria-label', `切換樂器，目前為${label}`);
+    for (const icon of instrumentIcons) {
+      icon.toggleAttribute('hidden', icon.dataset.instrumentIcon !== instrument);
     }
+    stopWaveSounds();
     playWaveChord(0, .40, true);
+  });
+
+  function stopWaveSounds() {
+    latestWaveHit++;
+    for (const voice of waveVoices) fadeVoice(voice);
   }
 
   audio.addEventListener('volumechange', () => {
@@ -171,10 +149,10 @@
   }
 
   function warmWaveBank() {
-    if (navigator.connection?.saveData) return;
+    if (!soundEnabled || navigator.connection?.saveData) return;
     const loadSelected = () => {
       const bank = WAVE_BANKS[instrument];
-      if (!bank.buffer) loadWaveBank(bank);
+      if (soundEnabled && !bank.buffer) loadWaveBank(bank);
     };
     if (window.requestIdleCallback) window.requestIdleCallback(loadSelected, { timeout: 1200 });
     else setTimeout(loadSelected, 250);
@@ -184,7 +162,7 @@
   else window.addEventListener('load', warmWaveBank, { once: true });
 
   function unlockWaveSound() {
-    if (audio.muted || !audio.volume) return;
+    if (!soundEnabled || audio.muted || !audio.volume) return;
     const ctx = ensureAudioCtx();
     if (ctx) prepareWaveBank(ctx, WAVE_BANKS[instrument]);
   }
@@ -221,14 +199,14 @@
   }
 
   function playWaveChord(tone, strength, chord) {
-    if (audio.muted || !audio.volume) return;
+    if (!soundEnabled || audio.muted || !audio.volume) return;
     const ctx = ensureAudioCtx();
     if (!ctx) return;
     const bank = WAVE_BANKS[instrument];
     const hit = ++latestWaveHit;
     const touchedAt = performance.now();
     const play = () => {
-      if (!bank.buffer || hit !== latestWaveHit || audio.muted || !audio.volume ||
+      if (!soundEnabled || !bank.buffer || hit !== latestWaveHit || audio.muted || !audio.volume ||
           document.hidden || performance.now() - touchedAt > 650) return;
       const keys = OCEAN_CHORDS[tone];
       const when = ctx.currentTime + .008;
@@ -241,7 +219,7 @@
     else prepareWaveBank(ctx, bank)?.then(play);
   }
 
-  const isPlaying = () => auditionEnabled && !audio.paused && !audio.ended;
+  const isPlaying = () => soundEnabled && !audio.paused && !audio.ended;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const buy = (s) => s.product === false
     ? ''
@@ -260,6 +238,12 @@
   const lyricByCode = window.SCORE_LYRICS || {};
   const lyricsFor = (song) => lyricByCode[song.lyricsRef || song.id] || '';
   const canListen = (song) => song.v === 'P';
+  const earlyCode = /^H(?:[1-9]\d?|100)(?:-|$)/;
+  // Keep one shuffle per visit. Unplayable scores tend to appear later within each batch.
+  const sequenceOrder = new Map(data.map(song => [
+    song.id,
+    Math.random() + (canListen(song) ? 0 : .48) + (earlyCode.test(song.id) ? 2 : 0)
+  ]));
   const lyricSearch = (value) => PhilemonLanguage.normalize(value).replace(/[\p{P}\p{Z}\s]/gu, '');
 
   const { topics: lyricTopics, byVerse: topicKeysByVerse } = buildLyricTopics(
@@ -444,7 +428,7 @@
     window.__injectOceanRipple?.(x, y, .4 + strength * .4);
 
     const song = songForRow(row);
-    if (auditionEnabled && song && canListen(song)) {
+    if (soundEnabled && song && canListen(song)) {
       clearTimeout(pluckPlayTimer);
       pluckPlayTimer = setTimeout(() => play(song), 150);
     }
@@ -819,7 +803,6 @@
       results.push({ song: s, match });
     }
 
-    const earlyCode = /^H(?:[1-9]\d?|100)(?:-|$)/;
     function baseCompare({ song: a }, { song: b }) {
       const byCode = () => a.id.localeCompare(b.id, undefined, { numeric: true });
       if (filter === 'ranking') {
@@ -830,10 +813,7 @@
         return (scorePrice(a) ?? Number.MAX_SAFE_INTEGER) - (scorePrice(b) ?? Number.MAX_SAFE_INTEGER);
       }
       if (order === 'pages') return a.pg - b.pg;
-      if (order === 'sequence') {
-        const earlierBatch = Number(earlyCode.test(a.id)) - Number(earlyCode.test(b.id));
-        if (earlierBatch) return earlierBatch;
-      }
+      if (order === 'sequence') return sequenceOrder.get(a.id) - sequenceOrder.get(b.id);
       return byCode();
     }
 
@@ -982,7 +962,7 @@
     const activePlay = isPlaying();
     window.__oceanEnergy = activePlay ? 0.72 : 0;
     requestFrame();
-    $('playerBar').classList.toggle('is-active', Boolean(current) && auditionEnabled);
+    $('playerBar').classList.toggle('is-active', Boolean(current) && soundEnabled);
     $('toggle').innerHTML = activePlay ? ICON_PAUSE : ICON_PLAY;
     $('toggle').setAttribute('aria-label', activePlay ? '暫停' : '播放');
     ['toggle', 'previous', 'next', 'nowTitle'].forEach((id) => { $(id).disabled = !current; });
@@ -1009,11 +989,11 @@
 
   async function play(s, newQueue = true) {
     if (!s || s.v !== 'P') return;
-    if (!auditionEnabled) {
+    if (!soundEnabled) {
       soundButton.classList.remove('is-pulsing');
       void soundButton.offsetWidth;
       soundButton.classList.add('is-pulsing');
-      showQuietToast('曲目試聽已關閉，請在上方音效設定開啟。');
+      showQuietToast('網站聲音已關閉，請按上方喇叭開啟。');
       return;
     }
     if (current?.id === s.id) {
@@ -1050,7 +1030,7 @@
   }
 
   function step(direction) {
-    if (!current || !queue.length || !auditionEnabled) return;
+    if (!current || !queue.length || !soundEnabled) return;
     const i = queue.findIndex((s) => s.id === current.id);
     play(queue[(i + direction + queue.length) % queue.length], false);
   }
@@ -1158,7 +1138,6 @@
 
   // 事件綁定
   const openDrawer = () => {
-    setSoundPanel(false);
     if (!$('filterDrawer').open) $('filterDrawer').showModal();
   };
   $('openFilterDrawer').onclick = openDrawer;
@@ -1202,7 +1181,7 @@
   audio.onplaying = () => { $('playerStatus').textContent = ''; };
   audio.onwaiting = () => { $('playerStatus').textContent = '音訊緩衝中…'; };
   audio.onerror = () => {
-    if (!current || !auditionEnabled) return;
+    if (!current || !soundEnabled) return;
     $('playerStatus').textContent = '音訊暫時無法載入，請按播放重試。';
     syncUI();
   };
