@@ -15,14 +15,14 @@
 <section class="panel"><h2>各團契</h2><div id="teams" class="stats"></div></section>
 <section class="panel"><h2>上午｜臺灣總會導覽</h2><div id="morning" class="stats"></div></section>
 <section class="panel"><h2>下午｜伸港教會分組</h2><p class="muted">下午依科系分六小組；第1＋2、3＋4、5＋6組合併為三大組參展。</p><div id="afternoon" class="stats"></div></section>
-</div><section id="staffPerspective" hidden><p class="preview-help">選擇任意團契與科系小組，查看對應的學生行程、車輛及討論資料。預覽不會執行報到。</p><iframe id="staffStudentFrame" title="團契與科系分組學生視角"></iframe><p class="muted"><a href="/campcheck/preview.html?embed=admin&v=timeline-1205" target="_blank" rel="noopener">另開完整學生視角</a></p></section><footer><a href="/campcheck/">學生報到頁</a></footer></main><script>
+</div><section id="staffPerspective" hidden><p class="preview-help">選擇任意團契與科系小組，查看對應的學生行程、車輛及討論資料。預覽不會執行報到。</p><iframe id="staffStudentFrame" title="團契與科系分組學生視角"></iframe><p class="muted"><a href="/campcheck/preview.html?embed=admin&v=activity-1205" target="_blank" rel="noopener">另開完整學生視角</a></p></section><footer><a href="/campcheck/">學生報到頁</a></footer></main><script>
 (function(){
 const el=id=>document.getElementById(id),frame=el('staffStudentFrame');
 function view(which){
 const stats=which==='stats';
 el('staffStatsView').hidden=!stats;el('staffPerspective').hidden=stats;
 el('staffStatsTab').setAttribute('aria-pressed',String(stats));el('staffPerspectiveTab').setAttribute('aria-pressed',String(!stats));
-if(!stats&&!frame.getAttribute('src'))frame.src='/campcheck/preview.html?embed=admin&v=timeline-1205';
+if(!stats&&!frame.getAttribute('src'))frame.src='/campcheck/preview.html?embed=admin&v=activity-1205';
 }
 el('staffStatsTab').addEventListener('click',()=>view('stats'));
 el('staffPerspectiveTab').addEventListener('click',()=>view('preview'));
