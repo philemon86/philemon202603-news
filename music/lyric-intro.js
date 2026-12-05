@@ -2,7 +2,7 @@
   const dialog = document.getElementById('lyricIntro');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const replay = new URLSearchParams(location.search).get('intro') === '1';
-  if (!dialog?.showModal || motion.matches || (location.hash && !replay)) return;
+  if (!dialog?.showModal || motion.matches || !replay) return;
 
   const lyrics = window.SCORE_LYRICS || {};
   const seenScores = new Set();
