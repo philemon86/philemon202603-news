@@ -794,6 +794,17 @@ a { color: inherit; text-decoration: none; touch-action: manipulation; }
   flex-direction: column;
 }
 
+.drawer-audio-credit {
+  margin-top: 18px;
+  font-size: .72rem;
+  color: var(--ink-dim);
+}
+
+.drawer-audio-credit a {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
 .search-tier-header {
   display: flex;
   align-items: baseline;

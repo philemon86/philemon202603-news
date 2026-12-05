@@ -117,86 +117,139 @@
   // ======================================================================
   // 2. 波浪鋼琴音效
   // ======================================================================
-  let audioCtx = null;
+  // Salamander Grand Piano V3, Alexander Holm (CC BY 3.0).
+  const PIANO_URL = 'audio/salamander-soft.mp3?v=4c4210c24d';
+  const SAMPLE_SLOT = 2.25;
+  const SAMPLE_LENGTH = 2.12;
+  const SAMPLE_KEYS = [45, 48, 51, 54, 57, 60, 63, 66, 69];
+  // Melody, bass and harmony notes from a shared set of D-major voicings.
+  const OCEAN_CHORDS = [
+    [50, 45, 54], [52, 47, 55], [54, 50, 57],
+    [57, 50, 54], [59, 47, 50], [62, 45, 54],
+    [64, 45, 61], [66, 50, 57], [69, 50, 54]
+  ];
+  let audioCtx;
+  let pianoOutput;
+  let pianoLoad;
+  let pianoDecode;
+  let pianoBuffer;
+  let latestPianoHit = 0;
+  const pianoVoices = new Set();
+
+  function setPianoVolume() {
+    if (pianoOutput) {
+      pianoOutput.gain.setTargetAtTime(audio.muted ? 0 : audio.volume, audioCtx.currentTime, .015);
+    }
+  }
+
+  audio.addEventListener('volumechange', setPianoVolume);
+
   function ensureAudioCtx() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
-    if (!audioCtx || audioCtx.state === 'closed') audioCtx = new Ctx();
-    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    return audioCtx;
-  }
-
-  const OCEAN_SCALE = [
-    146.83, 164.81, 196.00, 220.00, 246.94,
-    293.66, 329.63, 392.00, 440.00, 493.88,
-    587.33, 659.25
-  ];
-
-  const pianoPartials = [1, .57, .36, .24, .15, .1, .064, .039];
-  const pianoBuffers = new Map();
-  const pianoVoices = new Set();
-
-  function makePianoNote(ctx, frequency) {
-    const sampleRate = 24000;
-    const duration = 1.45;
-    const buffer = ctx.createBuffer(1, Math.round(sampleRate * duration), sampleRate);
-    const samples = buffer.getChannelData(0);
-    const partials = pianoPartials.map((amplitude, index) => {
-      const harmonic = index + 1;
-      return {
-        rate: 2 * Math.PI * frequency * harmonic * Math.sqrt(1 + .00032 * harmonic ** 2),
-        amplitude,
-        decay: 2.2 + harmonic * 1.15
-      };
-    });
-
-    // A short hammer attack excites slightly detuned strings. Upper partials decay first.
-    let peak = 0;
-    for (let index = 0; index < samples.length; index++) {
-      const time = index / sampleRate;
-      const attack = 1 - Math.exp(-time * 850);
-      const release = Math.min(1, (duration - time) / .14);
-      let value = 0;
-      for (const { rate, amplitude, decay } of partials) {
-        const phase = time * rate;
-        value += amplitude * Math.exp(-time * decay)
-          * (.72 * Math.sin(phase) + .28 * Math.sin(phase * 1.0018));
+    try {
+      if (!audioCtx || audioCtx.state === 'closed') {
+        audioCtx = new Ctx();
+        pianoOutput = audioCtx.createGain();
+        pianoOutput.gain.value = audio.muted ? 0 : audio.volume;
+        pianoOutput.connect(audioCtx.destination);
       }
-      samples[index] = value * attack * release;
-      peak = Math.max(peak, Math.abs(samples[index]));
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch {
+      return null;
     }
-    if (peak > 0) {
-      const scale = .86 / peak;
-      for (let index = 0; index < samples.length; index++) samples[index] *= scale;
-    }
-    return buffer;
   }
 
-  function playPianoNote(frequency, velocity) {
-    if (audio.muted || audio.volume === 0) return;
+  function loadPiano() {
+    if (!pianoLoad) {
+      pianoLoad = fetch(PIANO_URL).then(response => {
+        if (!response.ok) throw new Error('Piano sample unavailable');
+        return response.arrayBuffer();
+      }).catch(() => {
+        pianoLoad = null;
+        return null;
+      });
+    }
+    return pianoLoad;
+  }
+
+  function preparePiano(ctx) {
+    if (!pianoDecode && !pianoBuffer) {
+      pianoDecode = loadPiano()
+        .then(bytes => bytes && ctx.decodeAudioData(bytes.slice(0)))
+        .then(buffer => { pianoBuffer = buffer; })
+        .catch(() => { pianoLoad = null; })
+        .finally(() => { pianoDecode = null; });
+    }
+    return pianoDecode;
+  }
+
+  function warmPiano() {
+    if (!navigator.connection?.saveData) {
+      if (window.requestIdleCallback) window.requestIdleCallback(loadPiano, { timeout: 1200 });
+      else setTimeout(loadPiano, 250);
+    }
+  }
+
+  if (document.readyState === 'complete') warmPiano();
+  else window.addEventListener('load', warmPiano, { once: true });
+
+  function unlockPiano() {
+    if (audio.muted || !audio.volume) return;
+    const ctx = ensureAudioCtx();
+    if (ctx) preparePiano(ctx);
+  }
+
+  function playPianoVoice(ctx, key, when, level) {
+    let index = 0;
+    for (let i = 1; i < SAMPLE_KEYS.length; i++) {
+      if (Math.abs(key - SAMPLE_KEYS[i]) < Math.abs(key - SAMPLE_KEYS[index])) index = i;
+    }
+    if (pianoVoices.size >= 8) {
+      const oldest = pianoVoices.values().next().value;
+      oldest.gain.gain.setTargetAtTime(0, ctx.currentTime, .012);
+      oldest.source.stop(ctx.currentTime + .055);
+      pianoVoices.delete(oldest);
+    }
+
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = pianoBuffer;
+    source.playbackRate.value = 2 ** ((key - SAMPLE_KEYS[index]) / 12);
+    gain.gain.value = level;
+    source.connect(gain);
+    gain.connect(pianoOutput);
+    const voice = { source, gain };
+    source.onended = () => {
+      pianoVoices.delete(voice);
+      source.disconnect();
+      gain.disconnect();
+    };
+    source.start(when, index * SAMPLE_SLOT, SAMPLE_LENGTH);
+    pianoVoices.add(voice);
+  }
+
+  function playPianoChord(tone, strength, chord) {
+    if (audio.muted || !audio.volume) return;
     const ctx = ensureAudioCtx();
     if (!ctx) return;
-    try {
-      if (!pianoBuffers.has(frequency)) pianoBuffers.set(frequency, makePianoNote(ctx, frequency));
-      if (pianoVoices.size >= 5) {
-        const oldest = pianoVoices.values().next().value;
-        oldest.stop();
-        pianoVoices.delete(oldest);
+    const hit = ++latestPianoHit;
+    const touchedAt = performance.now();
+    const play = () => {
+      if (!pianoBuffer || hit !== latestPianoHit || audio.muted || !audio.volume ||
+          document.hidden || performance.now() - touchedAt > 650) return;
+      const [lead, bass, harmony] = OCEAN_CHORDS[tone];
+      const when = ctx.currentTime + .008;
+      const level = (.68 + strength * .32) * (isPlaying() ? .66 : 1);
+      playPianoVoice(ctx, lead, when, level * .38);
+      if (chord) {
+        playPianoVoice(ctx, bass, when + .018, level * .16);
+        playPianoVoice(ctx, harmony, when + .040, level * .11);
       }
-      const src = ctx.createBufferSource();
-      src.buffer = pianoBuffers.get(frequency);
-      const gain = ctx.createGain();
-      gain.gain.value = velocity * audio.volume;
-      src.connect(gain);
-      gain.connect(ctx.destination);
-      src.onended = () => {
-        pianoVoices.delete(src);
-        src.disconnect();
-        gain.disconnect();
-      };
-      src.start();
-      pianoVoices.add(src);
-    } catch {}
+    };
+    if (pianoBuffer) play();
+    else preparePiano(ctx)?.then(play);
   }
 
   const isPlaying = () => auditionEnabled && !audio.paused && !audio.ended;
@@ -390,9 +443,9 @@
     requestFrame();
   }
 
-  function pluck(row, x, y, strength) {
-    const tone = wrap(row, OCEAN_SCALE.length);
-    playPianoNote(OCEAN_SCALE[tone], .12 + .08 * strength);
+  function pluck(row, x, y, strength, chord = false) {
+    const tone = wrap(row, OCEAN_CHORDS.length);
+    playPianoChord(tone, strength, chord);
     const now = performance.now();
     disturb(x, y, 3 + strength * 3, now);
     window.__injectOceanRipple?.(x, y, .4 + strength * .4);
@@ -468,7 +521,7 @@
 
   stringsCanvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.isPrimary) return;
-    ensureAudioCtx();
+    unlockPiano();
     const { clientX: x, clientY: y, pointerId } = event;
     const now = performance.now();
     scrollVel = 0;
@@ -531,7 +584,8 @@
     if (!gesture || event.pointerId !== gesture.pointerId) return;
     if (!gesture.scroll && songForRow(activeDetailRowIdx)) {
       activeDetailRowIdx = findRowAt(event.clientX, event.clientY);
-      pluck(activeDetailRowIdx, event.clientX, event.clientY, .66);
+      const tap = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) < 14;
+      pluck(activeDetailRowIdx, event.clientX, event.clientY, .66, tap);
     }
     if (performance.now() - gesture.movedAt > 90) scrollVel = 0;
     gesture = null;
