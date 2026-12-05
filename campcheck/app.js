@@ -42,6 +42,25 @@ function afternoonEntries(person){
  }
  return rows;
 }
+function compactPersonalEntry(entry){
+ const [start,end,original,raw]=entry;
+ const titles={'08:30':'報到','09:00':'專題講座','10:30':'全體大合照','10:40':'開場簡介','11:00':'第一輪導覽','11:20':'第二輪導覽','11:40':'第三輪導覽','12:00':'午餐','12:35':'集合禱告','12:40':'搭車前往伸港','13:30':'禱告、合照與共同導覽','14:00':'第一輪看展','14:20':'第二輪看展','14:40':'第三輪看展','15:00':'簡報課程','15:30':'科系分組討論','16:00':'報告、總結與禱告','16:30':'返回總會'};
+ let title=titles[start]||original,place=raw.split('｜')[0].replace(/・語音導覽$/,'').trim(),note='';
+ if(start==='09:00')note=original.split('｜')[1]+'｜'+(raw.split('｜')[1]||'');
+ if(start==='10:40')note=original.split('｜')[1]||'';
+ if(start>='11:00'&&start<'12:00'){
+   if(original.startsWith('接待'))title='接待各組';
+   if(place.includes('4F'))note='4F導覽，3F自行拍照';
+   if(original.includes('｜'))note+=(note?'；':'')+original.split('｜').slice(1).join('｜');
+ }
+ if(start==='12:00')note='12:35前用餐完畢；2F兩個印章移至B1';
+ if(start==='12:40'){const parts=raw.split('｜');if(parts[1])title=parts[1]+' → 伸港';place=parts[0];}
+ if(start==='13:30'){place='伸港 2F → 1F';note='2F會堂禱告、1F大合照、1F全區重點導覽';}
+ if(start>='14:00'&&start<'15:00'){note='聽敲鐘換樓層'+(raw.includes('語音導覽')?'；使用語音導覽':'')+'；看展後歸還導覽機至2F服務台';}
+ if(start==='15:30'){const p=original.match(/科系第\s*([1-6])\s*組/);if(p)title='科系第'+p[1]+'組｜分組討論';note=original+(raw.includes('｜')?'｜帶領：'+raw.split('｜')[1]:'');}
+ if(start==='16:30')place='臺灣總會（17:30抵達）';
+ return {title,place,note};
+}
 function updateClock(){
  if(!me)return;
  const clock=eventClock();
@@ -63,8 +82,9 @@ function updateClock(){
  const current=all[idx],next=before?all[0]:idx>=0?all[idx+1]:null;
  if($('personalSlotTime'))$('personalSlotTime').textContent=(current?current[0]+'–'+current[1]:before?'12/6 08:30 開始':'')+(current&&current[0]<'12:00'&&me.am?'｜上午第 '+me.am+' 組':'');
  $('current').replaceChildren();
- const heading=document.createElement('strong');heading.textContent=current?.[3]||(before?'活動尚未開始':finished?'活動已結束':'請依現場同工指引');$('current').append(heading);if(current)$('current').append(current[2]);
- $('next').textContent=next?'下一站 '+next[0]+'｜'+next[3]+'・'+next[2]:'';
+ const short=current?compactPersonalEntry(current):null,nextShort=next?compactPersonalEntry(next):null;
+ const heading=document.createElement('strong');heading.textContent=short?.place||(before?'活動尚未開始':finished?'活動已結束':'請依現場同工指引');$('current').append(heading);if(short)$('current').append(short.title);
+ $('next').textContent=nextShort?'下一站 '+next[0]+'｜'+nextShort.place+'・'+nextShort.title:'';
  const stateKey=[me.name,me.team,me.am,me.pm,current?.[0],before,finished].join('|');
  if(window.campTimelineKey!==stateKey){
   window.campTimelineKey=stateKey;
@@ -75,8 +95,10 @@ function updateClock(){
   const render=rows=>rows.map(entry=>{
    const [start,end,title,place]=entry,active=entry===current,past=finished||(!before&&clock.time>=end);
    const group=start==='12:40'?'bus':start==='15:30'?'discussion':'';
-   const detail=group==='bus'?'<details class="timeline-extra" id="timelineBusDetail" '+(active||oldBusOpen?'open':'')+'><summary>查看搭乘車輛</summary><div id="timelineBusMount"></div></details>':group==='discussion'?'<details class="timeline-extra" id="timelineDiscussionDetail" '+(active||oldDiscussionOpen?'open':'')+'><summary>查看本組討論題目</summary><div id="timelineDiscussionMount"></div></details>':'';
-   return '<article id="timeline-'+start.replace(':','')+'" class="slot timeline-slot '+(active?'active':past?'past':'future')+'" '+(active?'aria-current="step"':'')+'><time>'+esc(start)+(end?'–'+esc(end):'')+'</time><div class="timeline-content">'+(active?'<span class="timeline-current">目前進行中</span>':'')+'<strong>'+esc(title)+'</strong><small>'+esc(place)+'</small>'+detail+'</div></article>';
+   const detail=group==='bus'?'<details class="timeline-extra" id="timelineBusDetail" '+(oldBusOpen?'open':'')+'><summary>查看搭乘車輛</summary><div id="timelineBusMount"></div></details>':group==='discussion'?'<details class="timeline-extra" id="timelineDiscussionDetail" '+(oldDiscussionOpen?'open':'')+'><summary>查看本組討論題目</summary><div id="timelineDiscussionMount"></div></details>':'';
+   const compact=compactPersonalEntry(entry);
+   const notes=compact.note&&group!=='discussion'?'<details class="timeline-note"><summary>活動說明</summary><p>'+esc(compact.note)+'</p></details>':'';
+   return '<article id="timeline-'+start.replace(':','')+'" class="slot timeline-slot '+(active?'active':past?'past':'future')+'" '+(active?'aria-current="step"':'')+'><time><b>'+esc(start)+'</b>'+(end?'<small>'+esc(end)+'</small>':'')+'</time><div class="timeline-content">'+(active?'<span class="timeline-current">現在</span>':'')+'<strong>'+esc(compact.place)+'</strong><small>'+esc(compact.title)+'</small>'+notes+detail+'</div></article>';
   }).join('');
   $('amSchedule').innerHTML=render(entries);
   if($('pmSchedule'))$('pmSchedule').innerHTML=render(pm);
