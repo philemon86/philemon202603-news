@@ -254,7 +254,9 @@
 
   const isPlaying = () => auditionEnabled && !audio.paused && !audio.ended;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const buy = (s) => 'https://www.pbooks.com.tw/products/' + (s.product || s.id.toLowerCase());
+  const buy = (s) => s.product === false
+    ? ''
+    : 'https://www.pbooks.com.tw/products/' + (s.product || s.id.toLowerCase());
   const source = (s) => 'https://raw.githubusercontent.com/philemon86/tjc-music/' + (s.audioRef || 'main') + '/' + encodeURIComponent(s.s || s.id) + '.mp3';
   const time = (n) => Number.isFinite(n) ? Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0') : '0:00';
 
@@ -855,7 +857,6 @@
     const s = item.song;
     const m = item.match;
     const isCur = current?.id === s.id;
-    const playingThis = isCur && isPlaying();
 
     const titleHtml = isSearching && m.titleHit ? highlightText(s.n, terms) : esc(PhilemonLanguage.text(s.n));
     const authorLine = s.c === s.l
@@ -888,10 +889,8 @@
       }
     }
 
+    const productUrl = buy(s);
     return `<article class="drawer-song-row ${isCur ? 'is-current' : ''}" data-code="${s.id}">
-      ${canListen(s)
-        ? `<button type="button" class="drawer-play-btn" data-drawer-play="${s.id}" aria-label="${playingThis ? '暫停' : '播放'} ${esc(s.n)}">${playingThis ? 'Ⅱ' : '▶'}</button>`
-        : '<span class="drawer-no-audio">無音檔</span>'}
       <button type="button" class="drawer-song-meta" aria-haspopup="dialog" aria-controls="details" data-drawer-detail="${s.id}">
         <span class="drawer-title-line">
           <span class="drawer-song-title">${titleHtml}</span>
@@ -900,7 +899,7 @@
         <span class="drawer-song-sub">${esc(s.id)} · ${authorLine} · NT$ ${s.pr}</span>
         ${snippetHtml}
       </button>
-      <a class="drawer-detail-btn" href="${buy(s)}" target="_blank" rel="noopener" aria-label="選購 ${esc(s.n)} 樂譜">商品 ↗</a>
+      ${productUrl ? `<a class="drawer-detail-btn" href="${productUrl}" target="_blank" rel="noopener" aria-label="選購 ${esc(s.n)} 樂譜">商品 ↗</a>` : ''}
     </article>`;
   }
 
@@ -987,9 +986,12 @@
     if (current) {
       $('nowTitle').textContent = PhilemonLanguage.text(current.n);
       $('nowSub').textContent = `${current.id} · ${PhilemonLanguage.text(current.c)}`;
-      $('playerBuy').hidden = false;
-      $('playerBuy').href = buy(current);
     }
+    const playerBuy = $('playerBuy');
+    const productUrl = current ? buy(current) : '';
+    playerBuy.hidden = !productUrl;
+    if (productUrl) playerBuy.href = productUrl;
+    else playerBuy.removeAttribute('href');
 
     const detailPlay = document.querySelector('[data-detail-play]');
     if (detailPlay) {
@@ -997,16 +999,7 @@
       detailPlay.textContent = playingThis ? 'Ⅱ 暫停試聽' : '▶ 試聽歌曲';
     }
     for (const row of $('drawerSongList').querySelectorAll('[data-code]')) {
-      const song = songsByCode.get(row.dataset.code);
-      const selected = current?.id === song.id;
-      row.classList.toggle('is-current', selected);
-      const button = row.querySelector('[data-drawer-play]');
-      if (!button) continue;
-      const playing = selected && activePlay;
-      const symbol = playing ? 'Ⅱ' : '▶';
-      if (button.textContent !== symbol) button.textContent = symbol;
-      const label = PhilemonLanguage.text(`${playing ? '暫停' : '播放'} ${song.n}`);
-      if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+      row.classList.toggle('is-current', current?.id === row.dataset.code);
     }
   }
 
@@ -1123,6 +1116,7 @@
   }
 
   function detail(song) {
+    const productUrl = buy(song);
     $('detailCode').textContent = song.id;
     $('detailHeading').textContent = PhilemonLanguage.text(song.n);
     $('detailByline').textContent = song.c === song.l
@@ -1131,7 +1125,7 @@
     $('detailActions').innerHTML = `${canListen(song)
       ? `<button type="button" data-detail-play="${song.id}">▶ 試聽歌曲</button>`
       : '<span style="color:var(--ink-dim);font-size:.82rem">目前無試聽音訊</span>'}
-      <a href="${buy(song)}" target="_blank" rel="noopener">前往商品頁 ↗</a>`;
+      ${productUrl ? `<a href="${productUrl}" target="_blank" rel="noopener">前往商品頁 ↗</a>` : ''}`;
 
     const topics = topicsFor(song);
     const keywords = lyricTopics.filter((topic) => topics.has(topic.key)).slice(0, 8);
@@ -1179,11 +1173,6 @@
     if (topic) applyLyricTopic(topic);
     const row = e.target.closest('.drawer-song-row');
     if (!row) return;
-    const playButton = e.target.closest('[data-drawer-play]');
-    if (playButton) {
-      play(songsByCode.get(playButton.dataset.drawerPlay));
-      return;
-    }
     if (e.target.closest('a, button:not([data-drawer-detail])')) return;
     row.querySelector('[data-drawer-detail]').focus({ preventScroll: true });
     detail(songsByCode.get(row.dataset.code));
