@@ -69,7 +69,7 @@ function updateClock(){
  if(key===lastSchedule)return;
  lastSchedule=key;
  const entries=schedule(me.am).map(s=>s.slice());
- const hostFloor=me.role?.startsWith('7F')?'總會 7F':me.role?.includes('4F／3F')?'總會 4F → 3F':'';
+ const hostFloor=me.role?.startsWith('7F')?'總會 7F':me.role?.includes('4F／3F')?'總會 4F + 3F':'';
  if(hostFloor&&!me.am){
    const hostSlot=entries.find(entry=>entry[0]==='11:00');
    if(hostSlot){hostSlot[2]='接待各組｜'+me.role;hostSlot[3]=hostFloor;}
