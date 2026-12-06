@@ -98,7 +98,7 @@ function updateClock(){
    const detail=group==='bus'?'<details class="timeline-extra" id="timelineBusDetail" '+(oldBusOpen?'open':'')+'><summary>查看搭乘車輛</summary><div id="timelineBusMount"></div></details>':group==='discussion'?'<details class="timeline-extra" id="timelineDiscussionDetail" '+(oldDiscussionOpen?'open':'')+'><summary>查看本組討論題目</summary><div id="timelineDiscussionMount"></div></details>':'';
    const compact=compactPersonalEntry(entry);
    const notes=compact.note&&group!=='discussion'?'<details class="timeline-note"><summary>活動說明</summary><p>'+esc(compact.note)+'</p></details>':'';
-   return '<article id="timeline-'+start.replace(':','')+'" class="slot timeline-slot '+(active?'active':past?'past':'future')+'" '+(active?'aria-current="step"':'')+'><time><b>'+esc(start)+'</b>'+(end?'<small>'+esc(end)+'</small>':'')+'</time><div class="timeline-content">'+(active?'<span class="timeline-current">現在</span>':'')+'<strong>'+esc(compact.place)+'</strong><small>'+esc(compact.title)+'</small>'+notes+detail+'</div></article>';
+   return '<article id="timeline-'+start.replace(':','')+'" class="slot timeline-slot '+(active?'active':past?'past':'future')+'" '+(active?'aria-current="step"':'')+'><time><b>'+esc(start)+'</b>'+(end?'<small>'+esc(end)+'</small>':'')+'</time><div class="timeline-content">'+(active?'<span class="timeline-current">現在</span>':'')+'<strong>'+esc(compact.place)+'</strong><small>'+esc(compact.title)+'</small>'+notes+(group==='bus'?'':detail)+'</div>'+(group==='bus'?detail:'')+'</article>';
   }).join('');
   $('amSchedule').innerHTML=render(entries);
   if($('pmSchedule'))$('pmSchedule').innerHTML=render(pm);
