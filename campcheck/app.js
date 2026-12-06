@@ -11,13 +11,19 @@ function assignStaffRole(person){
   return {...person,am,pm:0,role};
 }
 const PM_PLACES=['','1F展區','1F泡茶區','2F會堂','2F副堂','2F展區','3F展區'];
-const PM_LEADERS=['','呂昕雅','黃琮道','洪上峰','張敏柔','林玉瓊、林琦玉、林琦偉','黃畀予'];
+const PM_LEADERS=['','呂昕雅','黃琮道','洪上峰、林腓力','林非比','林玉瓊、林琦玉、林琦偉','黃畀予'];
 const PM_ROUTES={1:[1,2,3],2:[2,3,1],3:[3,1,2]};
 const pmNumber=p=>Number.isInteger(Number(p))&&Number(p)>=1&&Number(p)<=6?Number(p):0;
 const pmTour=p=>pmNumber(p)?Math.ceil(pmNumber(p)/2):0;
 function renderPmIdentity(){
  const p=pmNumber(me.pm),staff=me.team==='大哥姊',myStaffGroup=PM_LEADERS.findIndex((names,i)=>i>0&&names.split('、').includes(me.name));
  const g=staff?myStaffGroup:p;
+ if(staff&&me.name==='張敏柔'){
+  $('pm').textContent='下午｜大堂負責同工';
+  $('pmPlace').textContent='伸港教會 2F會堂';
+  $('pmTour').textContent='大堂課程及會堂活動支援，不帶領科系小組。';
+  return;
+ }
  if(g>0){
   if(!staff)sessionStorage.removeItem('campcheck_pending_pm');
   $('pm').textContent=(staff?'帶領科系第 ':'科系第 ')+g+' 組｜'+PM_LABELS[g];
@@ -38,6 +44,7 @@ function afternoonEntries(person){
  for(const row of rows){
    const i=tourTimes.indexOf(row[0]);
    if(i>=0&&t){const floor=PM_ROUTES[t][i];row[2]='參展第 '+t+' 大組｜第 '+(i+1)+' 輪看展';row[3]='伸港 '+floor+'F'+(floor===3?' 展區':' 展區・語音導覽')+'｜聽敲鐘換樓層';}
+   if(staff&&person.name==='張敏柔'&&['15:00','15:30','16:00'].includes(row[0])){row[2]=row[0]==='15:30'?'大堂負責｜會堂支援':'大堂負責｜'+row[2].replace('下半場｜','');row[3]='伸港 2F會堂';}
    if(row[0]==='15:30'&&sg>0){row[2]=(staff?'帶領':'討論')+'科系第 '+sg+' 組｜'+PM_LABELS[sg];row[3]=PM_PLACES[sg]+'｜'+PM_LEADERS[sg];}
  }
  return rows;
@@ -58,6 +65,7 @@ function compactPersonalEntry(entry){
  if(start==='13:30'){place='伸港 2F → 1F';note='2F會堂禱告、1F大合照、1F全區重點導覽';}
  if(start>='14:00'&&start<'15:00'){note='聽敲鐘換樓層'+(raw.includes('語音導覽')?'；使用語音導覽':'')+'；看展後歸還導覽機至2F服務台';}
  if(start==='15:30'){const p=original.match(/科系第\s*([1-6])\s*組/);if(p)title='科系第'+p[1]+'組｜分組討論';note=original+(raw.includes('｜')?'｜帶領：'+raw.split('｜')[1]:'');}
+ if(original.startsWith('大堂負責｜')){title=original;note='';}
  if(start==='16:30')place='臺灣總會（17:30抵達）';
  return {title,place,note};
 }
@@ -121,7 +129,7 @@ function renderDiscussion(){
  const topic=(g,open=false)=>{const [focus,ideas,question]=DISCUSSION_TOPICS[g];return '<details class="ticket-disclosure" '+(open?'open':'')+'><summary>科系第 '+g+' 組｜'+esc(PM_LABELS[g])+' <small>'+esc(PM_PLACES[g])+'</small></summary><p class="muted">帶領：'+esc(PM_LEADERS[g])+'</p><p>'+esc(focus)+'</p><p><strong>可以投入的事工</strong></p><ul>'+ideas.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul><p><strong>討論挑戰</strong></p><p>'+esc(question)+'</p></details>';};
  const assigned=staff?PM_LEADERS.findIndex((v,i)=>i>0&&v.split('、').includes(me.name)):group;
  let html='<h2>下午科系討論｜15:30–16:00</h2><p class="muted">'+(staff?'大哥姊帶領版｜六組班表及討論題目':'學生版｜三個共通階段＋自己的科系專屬題目')+'</p>';
- if(staff)html+='<h3>六組帶領班表</h3>'+PM_LABELS.slice(1).map((name,i)=>'<div class="slot"><span>第 '+(i+1)+' 組</span><div>'+esc(name)+'<br>'+esc(PM_PLACES[i+1])+'｜'+esc(PM_LEADERS[i+1])+'</div></div>').join('');
+ if(staff)html+='<p class="muted">下午大堂：張敏柔｜2F會堂</p><h3>六組帶領班表</h3>'+PM_LABELS.slice(1).map((name,i)=>'<div class="slot"><span>第 '+(i+1)+' 組</span><div>'+esc(name)+'<br>'+esc(PM_PLACES[i+1])+'｜'+esc(PM_LEADERS[i+1])+'</div></div>').join('');
  html+=DISCUSSION_PHASES.map(s=>block(s)).join('');
  html+='<h3>第四階段｜15:53–16:00・7分鐘</h3>';
  if(staff)html+=PM_LABELS.slice(1).map((_,i)=>topic(i+1,assigned===i+1)).join('');
