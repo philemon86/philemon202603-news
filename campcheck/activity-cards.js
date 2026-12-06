@@ -19,7 +19,7 @@ const designs={
  finish:()=>R(11,2,2,19,"ink")+R(13,3,8,9,"green")+R(15,4,2,2,"paper")+R(19,4,2,2,"paper")+R(17,6,2,2,"paper")+R(15,8,2,2,"paper")+R(19,8,2,2,"paper")+R(6,21,12,2,"gold")
 };
 const schedule={"08:30":"check","09:00":"class","10:30":"photo","10:40":"hall","11:00":"tour","11:20":"tour","11:40":"tour","12:00":"food","12:35":"prayer","12:40":"bus","13:30":"hall","14:00":"tour","14:20":"tour","14:40":"tour","15:00":"class","15:30":"discuss","16:00":"report","16:30":"bus"};
-function kind(time,description){const k=schedule[time]||"finish";return k==="bus"&&/彰真自駕車|彰真｜自駕車/.test(description||"")?"car":k;}
+function kind(time,description){const k=schedule[time]||"finish";return k==="bus"&&/自駕/.test(description||"")?"car":k;}
 function icon(k){return '<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" focusable="false">'+designs[k]().replace(/y="24"/g,'y="23"')+'</svg>';}
 function make(k){const el=document.createElement("span");el.className="activity-pixel";el.dataset.activity=k;el.setAttribute("aria-hidden","true");el.innerHTML=icon(k);return el;}
 function rowKind(row){const time=row.querySelector('time')?.textContent?.slice(0,5);const text=row.querySelector('.timeline-content > small')?.textContent||row.querySelector(':scope > div > small')?.textContent||'';return time?kind(time,text):'finish';}
