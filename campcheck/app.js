@@ -52,7 +52,7 @@ function afternoonEntries(person){
 }
 function compactPersonalEntry(entry){
  const [start,end,original,raw]=entry;
- const titles={'08:30':'報到','09:00':'專題講座','10:30':'全體大合照','10:40':'開場簡介','11:00':'第一輪導覽','11:20':'第二輪導覽','11:40':'第三輪導覽','12:00':'午餐','12:35':'集合禱告','12:40':'搭車前往伸港','13:30':'一樓大堂課程','14:30':'第一輪看展','14:50':'第二輪看展','15:10':'第三輪看展','15:30':'簡報課程','16:00':'科系分組討論','16:30':'報告、總結與禱告','17:00':'返回總會'};
+ const titles={'08:30':'報到','09:00':'專題講座','10:30':'全體大合照','10:40':'開場簡介','11:00':'第一輪導覽','11:20':'第二輪導覽','11:40':'第三輪導覽','12:00':'午餐','12:35':'集合禱告','12:40':'搭車前往伸港','13:30':'一樓大堂課程','14:30':'第一輪看展','14:50':'第二輪看展','15:10':'第三輪看展','15:30':'簡報課程','16:00':'科系分組討論','16:30':'報告、總結與禱告','17:00':'集合、準備上車','17:30':'返回總會'};
  let title=titles[start]||original,place=raw.split('｜')[0].replace(/・語音導覽$/,'').trim(),note='';
  if(start==='09:00')note=original.split('｜')[1]+'｜'+(raw.split('｜')[1]||'');
  if(start==='10:40')note=original.split('｜')[1]||'';
@@ -68,7 +68,7 @@ function compactPersonalEntry(entry){
  if(start==='16:00'){const p=original.match(/科系第\s*([1-6])\s*組/);if(p)title='科系第'+p[1]+'組｜分組討論';note=original+(raw.includes('｜')?'｜帶領：'+raw.split('｜')[1]:'');}
  if(original.startsWith('隨隊參展第 ')){title=original;}
  if(original.startsWith('大堂負責｜')||original.startsWith('現場支援｜')){title=original;note='';}
- if(start==='17:00')place='臺灣總會（18:00抵達）';
+ if(start==='17:00'||start==='17:30'){const parts=raw.split('｜');place=start==='17:00'?'伸港教會｜集合上車':'返回總會途中';title=parts[1]||title;if(start==='17:30')note='17:30出發，預計18:30抵達臺灣總會。';}
  return {title,place,note};
 }
 function updateClock(){
@@ -85,9 +85,12 @@ function updateClock(){
    if(hostSlot){hostSlot[2]='接待各組｜'+me.role;hostSlot[3]=hostFloor;}
  }
  const travel=entries.find(e=>e[0]==='12:40');if(travel){travel[1]='13:30';if(me.team!=='大哥姊')travel[3]='總會 1F正門｜'+(me.team==='彰真'?'彰真自駕車':['苗栗','羅以'].includes(me.team)?'苗栗、羅以自駕':['逢甲','中百合'].includes(me.team)?'第一車 KAA-2697':['中興','朝陽','東海','小羊'].includes(me.team)?'第二車 KAA-2537':'請洽同工確認車輛');}
- const pm=afternoonEntries(me), all=entries.concat(pm);
+ const pm=afternoonEntries(me);
+ const returnVehicle=me.team==='大哥姊'?'依同工安排':['逢甲','中百合'].includes(me.team)?'第一車 KAA-2697':['中興','朝陽','東海','小羊'].includes(me.team)?'第二車 KAA-2537':['彰真','苗栗','羅以'].includes(me.team)?'自行開車':'請洽同工確認車輛';
+ for(const row of pm){if(row[0]==='17:00'||row[0]==='17:30')row[3]='伸港教會｜'+returnVehicle+(row[0]==='17:30'?'・返回總會':'・準備上車');}
+ const all=entries.concat(pm);
  const before=clock.date<'2026-12-06'||clock.date==='2026-12-06'&&clock.time<all[0][0];
- const finished=clock.date>'2026-12-06'||clock.date==='2026-12-06'&&clock.time>='18:00';
+ const finished=clock.date>'2026-12-06'||clock.date==='2026-12-06'&&clock.time>='18:30';
  const idx=before||finished?-1:all.findIndex(e=>e[0]<=clock.time&&clock.time<e[1]);
  const current=all[idx],next=before?all[0]:idx>=0?all[idx+1]:null;
  if($('personalSlotTime'))$('personalSlotTime').textContent=(current?current[0]+'–'+current[1]:before?'12/6 08:30 開始':'')+(current&&current[0]<'12:00'&&me.am?'｜上午第 '+me.am+' 組':'');
@@ -104,15 +107,16 @@ function updateClock(){
   if(park){if(bus)park.append(bus);if(discussion)park.append(discussion);}
   const render=rows=>rows.map(entry=>{
    const [start,end,title,place]=entry,active=entry===current,past=finished||(!before&&clock.time>=end);
-   const group=start==='12:40'?'bus':start==='16:00'?'discussion':'';
-   const detail=group==='bus'?'<div class="timeline-extra" id="timelineBusDetail"><div id="timelineBusMount"></div></div>':group==='discussion'?'<details class="timeline-extra" id="timelineDiscussionDetail" '+(oldDiscussionOpen?'open':'')+'><summary>查看本組討論題目</summary><div id="timelineDiscussionMount"></div></details>':'';
+   const group=start==='12:40'?'bus':start==='17:30'?'return':start==='16:00'?'discussion':'';
+   const detail=group==='bus'?'<div class="timeline-extra" id="timelineBusDetail"><div id="timelineBusMount"></div></div>':group==='return'?'<div class="timeline-extra" id="timelineReturnDetail"><section class="panel transport-block" id="returnTransport"><h2>17:30｜返程乘車分配</h2><p>沿用中午搭乘車輛，請依現場同工指引上車。</p><div class="transport-list" id="returnTransportList"></div></section></div>':group==='discussion'?'<details class="timeline-extra" id="timelineDiscussionDetail" '+(oldDiscussionOpen?'open':'')+'><summary>查看本組討論題目</summary><div id="timelineDiscussionMount"></div></details>':'';
    const compact=compactPersonalEntry(entry);
    const notes=compact.note&&group!=='discussion'?'<details class="timeline-note"><summary>活動說明</summary><p>'+esc(compact.note)+'</p></details>':'';
-   return '<article id="timeline-'+start.replace(':','')+'" class="slot timeline-slot '+(active?'active':past?'past':'future')+'" '+(active?'aria-current="step"':'')+'><time><b>'+esc(start)+'</b>'+(end?'<small>'+esc(end)+'</small>':'')+'</time><div class="timeline-content">'+(active?'<span class="timeline-current">現在</span>':'')+'<strong>'+esc(compact.place)+'</strong><small>'+esc(compact.title)+'</small>'+notes+(group==='bus'?'':detail)+'</div>'+(group==='bus'?detail:'')+'</article>';
+   return '<article id="timeline-'+start.replace(':','')+'" class="slot timeline-slot '+(active?'active':past?'past':'future')+'" '+(active?'aria-current="step"':'')+'><time><b>'+esc(start)+'</b>'+(end?'<small>'+esc(end)+'</small>':'')+'</time><div class="timeline-content">'+(active?'<span class="timeline-current">現在</span>':'')+'<strong>'+esc(compact.place)+'</strong><small>'+esc(compact.title)+'</small>'+notes+((group==='bus'||group==='return')?'':detail)+'</div>'+((group==='bus'||group==='return')?detail:'')+'</article>';
   }).join('');
   $('amSchedule').innerHTML=render(entries);
   if($('pmSchedule'))$('pmSchedule').innerHTML=render(pm);
   if(bus&&$('timelineBusMount'))$('timelineBusMount').append(bus);
+  if(window.campRenderReturnTransport)window.campRenderReturnTransport(me);
   if(discussion&&$('timelineDiscussionMount'))$('timelineDiscussionMount').append(discussion);
  }
 
