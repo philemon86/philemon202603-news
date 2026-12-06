@@ -179,7 +179,7 @@ function renderRoster(){
       +'</details>';
   }).join('')||'<p class="muted">目前沒有符合條件的夥伴</p>';
 }
-function show(j){$('login').hidden=true;me=assignStaffRole(j.me);roster=(j.roster||[]).map(assignStaffRole);if(me){$('check').hidden=true;$('ticket').hidden=false;$('person').textContent=me.name;$('personTeam').innerHTML=chip(me.team);$('at').textContent='報到時間 '+me.at.replace('T',' ').replace('+08:00','');$('am').textContent=me.am?'第 '+me.am+' 組｜'+AM_LEADERS[me.am]:me.role||'待同工分配';$('pm').textContent=me.pm?'第 '+me.pm+' 組｜'+PM_LABELS[me.pm]:me.role?'大哥姊':'待同工分配';renderPmIdentity();renderDiscussion();if(window.campRenderTransport)window.campRenderTransport(me);renderRoster();updateClock();}else{$('ticket').hidden=true;$('topCount').hidden=true;$('check').hidden=false;$('email').textContent=j.email||'';if(j.open===false)msg('目前尚未開放報到。');else msg();}}
+function show(j){$('login').hidden=true;me=assignStaffRole(j.me);roster=(j.roster||[]).map(assignStaffRole);if(me){$('check').hidden=true;$('ticket').hidden=false;$('person').textContent=me.name;$('personTeam').innerHTML=chip(me.team);$('at').textContent='報到時間 '+me.at.replace('T',' ').replace('+08:00','');$('am').textContent=me.am?'第 '+me.am+' 組｜'+AM_LEADERS[me.am]:me.role||'待同工分配';$('pm').textContent=me.pm?'第 '+me.pm+' 組｜'+PM_LABELS[me.pm]:me.role?'大哥姊':'待同工分配';renderPmIdentity();renderDiscussion();if(window.campRenderTransport)window.campRenderTransport(me,roster);renderRoster();updateClock();}else{$('ticket').hidden=true;$('topCount').hidden=true;$('check').hidden=false;$('email').textContent=j.email||'';if(j.open===false)msg('目前尚未開放報到。');else msg();}}
 async function status(timeout){
   try{show(await api('status',{},timeout));}
   catch(error){
