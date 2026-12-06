@@ -90,12 +90,12 @@ function updateClock(){
   window.campTimelineKey=stateKey;
   const park=$('timelineExtras');
   const bus=$('studentTransport'),discussion=$('pmDiscussion');
-  const oldBusOpen=$('timelineBusDetail')?.open,oldDiscussionOpen=$('timelineDiscussionDetail')?.open;
+  const oldDiscussionOpen=$('timelineDiscussionDetail')?.open;
   if(park){if(bus)park.append(bus);if(discussion)park.append(discussion);}
   const render=rows=>rows.map(entry=>{
    const [start,end,title,place]=entry,active=entry===current,past=finished||(!before&&clock.time>=end);
    const group=start==='12:40'?'bus':start==='15:30'?'discussion':'';
-   const detail=group==='bus'?'<details class="timeline-extra" id="timelineBusDetail" '+(oldBusOpen?'open':'')+'><summary>查看搭乘車輛</summary><div id="timelineBusMount"></div></details>':group==='discussion'?'<details class="timeline-extra" id="timelineDiscussionDetail" '+(oldDiscussionOpen?'open':'')+'><summary>查看本組討論題目</summary><div id="timelineDiscussionMount"></div></details>':'';
+   const detail=group==='bus'?'<div class="timeline-extra" id="timelineBusDetail"><div id="timelineBusMount"></div></div>':group==='discussion'?'<details class="timeline-extra" id="timelineDiscussionDetail" '+(oldDiscussionOpen?'open':'')+'><summary>查看本組討論題目</summary><div id="timelineDiscussionMount"></div></details>':'';
    const compact=compactPersonalEntry(entry);
    const notes=compact.note&&group!=='discussion'?'<details class="timeline-note"><summary>活動說明</summary><p>'+esc(compact.note)+'</p></details>':'';
    return '<article id="timeline-'+start.replace(':','')+'" class="slot timeline-slot '+(active?'active':past?'past':'future')+'" '+(active?'aria-current="step"':'')+'><time><b>'+esc(start)+'</b>'+(end?'<small>'+esc(end)+'</small>':'')+'</time><div class="timeline-content">'+(active?'<span class="timeline-current">現在</span>':'')+'<strong>'+esc(compact.place)+'</strong><small>'+esc(compact.title)+'</small>'+notes+(group==='bus'?'':detail)+'</div>'+(group==='bus'?detail:'')+'</article>';
