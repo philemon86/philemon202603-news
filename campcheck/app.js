@@ -27,8 +27,8 @@ function renderPmIdentity(){
  if(g>0){
   if(!staff)sessionStorage.removeItem('campcheck_pending_pm');
   $('pm').textContent=(staff?'帶領科系第 ':'科系第 ')+g+' 組｜'+PM_LABELS[g];
-  $('pmPlace').textContent='15:30–16:00｜'+PM_PLACES[g]+'｜帶領：'+PM_LEADERS[g];
-  if($('pmTour'))$('pmTour').textContent=staff?'下午參展：依同工安排；討論時前往指定地點。':'14:00–15:00｜參展第 '+pmTour(g)+' 大組（科系 '+(pmTour(g)*2-1)+'＋'+(pmTour(g)*2)+' 組）';
+  $('pmPlace').textContent='16:00–16:30｜'+PM_PLACES[g]+'｜帶領：'+PM_LEADERS[g];
+  if($('pmTour'))$('pmTour').textContent=staff?'下午參展：依同工安排；討論時前往指定地點。':'14:30–15:30｜參展第 '+pmTour(g)+' 大組（科系 '+(pmTour(g)*2-1)+'＋'+(pmTour(g)*2)+' 組）';
  }else{
   $('pm').textContent=staff?'大哥姊｜依同工安排':'科系小組待分配';
   $('pmPlace').textContent=staff?'下午請依完整帶領班表行動。':'請洽現場同工確認科系分組。';
@@ -40,18 +40,18 @@ function afternoonEntries(person){
  const p=pmNumber(person.pm),t=person.team==='大哥姊'?0:pmTour(p),staff=person.team==='大哥姊',sg=staff?PM_LEADERS.findIndex((names,i)=>i>0&&names.split('、').includes(person.name)):p;
  const rows=(window.campEventSlots||[]).filter(s=>s[0]>='13:30').map(s=>s.slice());
  if(!rows.length)return [];
- const tourTimes=['14:00','14:20','14:40'];
+ const tourTimes=['14:30','14:50','15:10'];
  for(const row of rows){
    const i=tourTimes.indexOf(row[0]);
    if(i>=0&&t){const floor=PM_ROUTES[t][i];row[2]='參展第 '+t+' 大組｜第 '+(i+1)+' 輪看展';row[3]='伸港 '+floor+'F'+(floor===3?' 展區':' 展區・語音導覽')+'｜聽敲鐘換樓層';}
-   if(staff&&person.name==='張敏柔'&&['15:00','15:30','16:00'].includes(row[0])){row[2]=row[0]==='15:30'?'大堂負責｜會堂支援':'大堂負責｜'+row[2].replace('下半場｜','');row[3]='伸港 2F會堂';}
-   if(row[0]==='15:30'&&sg>0){row[2]=(staff?'帶領':'討論')+'科系第 '+sg+' 組｜'+PM_LABELS[sg];row[3]=PM_PLACES[sg]+'｜'+PM_LEADERS[sg];}
+   if(staff&&person.name==='張敏柔'&&['15:30','16:00','16:30'].includes(row[0])){row[2]=row[0]==='16:00'?'大堂負責｜會堂支援':'大堂負責｜'+row[2].replace('下半場｜','');row[3]='伸港 2F會堂';}
+   if(row[0]==='16:00'&&sg>0){row[2]=(staff?'帶領':'討論')+'科系第 '+sg+' 組｜'+PM_LABELS[sg];row[3]=PM_PLACES[sg]+'｜'+PM_LEADERS[sg];}
  }
  return rows;
 }
 function compactPersonalEntry(entry){
  const [start,end,original,raw]=entry;
- const titles={'08:30':'報到','09:00':'專題講座','10:30':'全體大合照','10:40':'開場簡介','11:00':'第一輪導覽','11:20':'第二輪導覽','11:40':'第三輪導覽','12:00':'午餐','12:35':'集合禱告','12:40':'搭車前往伸港','13:30':'禱告、合照與共同導覽','14:00':'第一輪看展','14:20':'第二輪看展','14:40':'第三輪看展','15:00':'簡報課程','15:30':'科系分組討論','16:00':'報告、總結與禱告','16:30':'返回總會'};
+ const titles={'08:30':'報到','09:00':'專題講座','10:30':'全體大合照','10:40':'開場簡介','11:00':'第一輪導覽','11:20':'第二輪導覽','11:40':'第三輪導覽','12:00':'午餐','12:35':'集合禱告','12:40':'搭車前往伸港','13:30':'一樓大堂課程','14:30':'第一輪看展','14:50':'第二輪看展','15:10':'第三輪看展','15:30':'簡報課程','16:00':'科系分組討論','16:30':'報告、總結與禱告','17:00':'返回總會'};
  let title=titles[start]||original,place=raw.split('｜')[0].replace(/・語音導覽$/,'').trim(),note='';
  if(start==='09:00')note=original.split('｜')[1]+'｜'+(raw.split('｜')[1]||'');
  if(start==='10:40')note=original.split('｜')[1]||'';
@@ -62,11 +62,11 @@ function compactPersonalEntry(entry){
  }
  if(start==='12:00')note='12:35前用餐完畢；2F兩個印章移至B1';
  if(start==='12:40'){const parts=raw.split('｜');if(parts[1])title=parts[1]+' → 伸港';place=parts[0];}
- if(start==='13:30'){place='伸港 2F → 1F';note='2F會堂禱告、1F大合照、1F全區重點導覽';}
- if(start>='14:00'&&start<'15:00'){note='聽敲鐘換樓層'+(raw.includes('語音導覽')?'；使用語音導覽':'')+'；看展後歸還導覽機至2F服務台';}
- if(start==='15:30'){const p=original.match(/科系第\s*([1-6])\s*組/);if(p)title='科系第'+p[1]+'組｜分組討論';note=original+(raw.includes('｜')?'｜帶領：'+raw.split('｜')[1]:'');}
+ if(start==='13:30'){place='伸港 1F 大堂';note='下午行程順延30分鐘；先前禱告、合照與共同導覽依現場安排。';}
+ if(start>='14:30'&&start<'15:30'){note='聽敲鐘換樓層'+(raw.includes('語音導覽')?'；使用語音導覽':'')+'；看展後歸還導覽機至2F服務台';}
+ if(start==='16:00'){const p=original.match(/科系第\s*([1-6])\s*組/);if(p)title='科系第'+p[1]+'組｜分組討論';note=original+(raw.includes('｜')?'｜帶領：'+raw.split('｜')[1]:'');}
  if(original.startsWith('大堂負責｜')){title=original;note='';}
- if(start==='16:30')place='臺灣總會（17:30抵達）';
+ if(start==='17:00')place='臺灣總會（18:00抵達）';
  return {title,place,note};
 }
 function updateClock(){
@@ -85,7 +85,7 @@ function updateClock(){
  const travel=entries.find(e=>e[0]==='12:40');if(travel){travel[1]='13:30';if(me.team!=='大哥姊')travel[3]='總會 1F正門｜'+(me.team==='彰真'?'彰真自駕車':['苗栗','羅以'].includes(me.team)?'苗栗、羅以自駕':['逢甲','中百合'].includes(me.team)?'第一車 KAA-2697':['中興','朝陽','東海','小羊'].includes(me.team)?'第二車 KAA-2537':'請洽同工確認車輛');}
  const pm=afternoonEntries(me), all=entries.concat(pm);
  const before=clock.date<'2026-12-06'||clock.date==='2026-12-06'&&clock.time<all[0][0];
- const finished=clock.date>'2026-12-06'||clock.date==='2026-12-06'&&clock.time>='17:30';
+ const finished=clock.date>'2026-12-06'||clock.date==='2026-12-06'&&clock.time>='18:00';
  const idx=before||finished?-1:all.findIndex(e=>e[0]<=clock.time&&clock.time<e[1]);
  const current=all[idx],next=before?all[0]:idx>=0?all[idx+1]:null;
  if($('personalSlotTime'))$('personalSlotTime').textContent=(current?current[0]+'–'+current[1]:before?'12/6 08:30 開始':'')+(current&&current[0]<'12:00'&&me.am?'｜上午第 '+me.am+' 組':'');
@@ -102,7 +102,7 @@ function updateClock(){
   if(park){if(bus)park.append(bus);if(discussion)park.append(discussion);}
   const render=rows=>rows.map(entry=>{
    const [start,end,title,place]=entry,active=entry===current,past=finished||(!before&&clock.time>=end);
-   const group=start==='12:40'?'bus':start==='15:30'?'discussion':'';
+   const group=start==='12:40'?'bus':start==='16:00'?'discussion':'';
    const detail=group==='bus'?'<div class="timeline-extra" id="timelineBusDetail"><div id="timelineBusMount"></div></div>':group==='discussion'?'<details class="timeline-extra" id="timelineDiscussionDetail" '+(oldDiscussionOpen?'open':'')+'><summary>查看本組討論題目</summary><div id="timelineDiscussionMount"></div></details>':'';
    const compact=compactPersonalEntry(entry);
    const notes=compact.note&&group!=='discussion'?'<details class="timeline-note"><summary>活動說明</summary><p>'+esc(compact.note)+'</p></details>':'';
@@ -115,7 +115,7 @@ function updateClock(){
  }
 
 }
-const DISCUSSION_PHASES=[["第一階段｜我與聖靈的工作","15:30–15:35・5分鐘","從「我會什麼？」轉向「神可以使用我什麼？」",["身為基督徒，我與一般只追求專業成就的大學生有什麼不同？","在我的學習過程中，有沒有發現神賜給我的恩賜或感動？","如果聖靈要使用我的專業祝福別人，我認為會是什麼方式？"]],["第二階段｜神如何使用我的專業？","15:35–15:43・8分鐘","從「我要去哪裡服事？」轉向「我能帶著什麼專業去服事？」",["我的專業可以解決哪些社會、校園或弱勢群體的問題？","有哪些現有教會、團契或宣教事工，可以運用我的專業？","我能否不只是參加活動，而是用專業改善事工？"]],["第三階段｜使命與傳揚到地極","15:43–15:53・10分鐘","從「我在教會做什麼？」擴展到「神要透過我祝福哪些人？」",["我們的專業可以服事哪些尚未被關注的人群？","如何透過國際交流、跨文化服務或數位平台傳遞基督的愛？","如果神要我們這一組在未來一年開始一項事工，我們最想做什麼？"]]];
+const DISCUSSION_PHASES=[["第一階段｜我與聖靈的工作","16:00–16:05・5分鐘","從「我會什麼？」轉向「神可以使用我什麼？」",["身為基督徒，我與一般只追求專業成就的大學生有什麼不同？","在我的學習過程中，有沒有發現神賜給我的恩賜或感動？","如果聖靈要使用我的專業祝福別人，我認為會是什麼方式？"]],["第二階段｜神如何使用我的專業？","16:05–16:13・8分鐘","從「我要去哪裡服事？」轉向「我能帶著什麼專業去服事？」",["我的專業可以解決哪些社會、校園或弱勢群體的問題？","有哪些現有教會、團契或宣教事工，可以運用我的專業？","我能否不只是參加活動，而是用專業改善事工？"]],["第三階段｜使命與傳揚到地極","16:13–16:23・10分鐘","從「我在教會做什麼？」擴展到「神要透過我祝福哪些人？」",["我們的專業可以服事哪些尚未被關注的人群？","如何透過國際交流、跨文化服務或數位平台傳遞基督的愛？","如果神要我們這一組在未來一年開始一項事工，我們最想做什麼？"]]];
 const DISCUSSION_TOPICS=[null,["用管理、資源與經營能力，使事工持續發展。",["宣教事工資源媒合平台","宣教機構募款與行銷","小型教會財務管理協助","結合公益、就業培力的社會企業"],"如果一個宣教機構有很明確的目標，卻缺乏管理和資源，我們可以怎麼幫助它？"],["用科技與工程改善生活，成為祝福人的器皿。",["教會影音、直播及網路設備支援","弱勢族群數位工具教學","宣教科技平台與數位教材","偏鄉教會設備改善"],"如果一個偏鄉教會因為缺乏設備與技術而限制福音傳播，我們能做什麼？"],["管理神所創造的世界，實踐受託的責任。",["教會環境教育及淨灘活動","綠色教會與節能計畫","偏鄉永續農業關懷","受造關懷與環境宣教營"],"如果照顧環境也是愛神、愛人的實踐，我們可以在校園或教會做出什麼改變？"],["透過醫治、關懷與生命尊嚴，彰顯基督的愛。",["社區健康教育","長者生命陪伴","偏鄉醫療關懷","全人健康與心靈關懷"],"我們能不能讓一個人在接受照顧時，不只感受到身體被照顧，也感受到被尊重、被接納與被愛？"],["用教育與陪伴，建立生命、傳遞盼望。",["兒童課業輔導與生命陪伴","偏鄉教育及營隊服務","青少年信仰與生涯陪伴","新住民家庭關懷"],"如果我們可以陪伴一個孩子或被照護者三年，而不只是辦一次營隊或福茶，我們可以如何改變他的生命？"],["用創意、故事與媒體，讓福音被看見、被聽見。",["福音短影音與生命見證","宣教故事紀錄片","多語言福音圖文與動畫","校園福音藝術創作展"],"如果一個從未進過教會的人，只透過一支影片、一張圖或一個故事認識耶穌，我們可以創作什麼？"]];
 let discussionKey='';
 function renderDiscussion(){
@@ -128,10 +128,10 @@ function renderDiscussion(){
  const block=(s,open=false)=>'<details class="ticket-disclosure" '+(open?'open':'')+'><summary>'+esc(s[0])+' <small>'+esc(s[1])+'</small></summary><p>'+esc(s[2])+'</p><ol>'+s[3].map(q=>'<li>'+esc(q)+'</li>').join('')+'</ol></details>';
  const topic=(g,open=false)=>{const [focus,ideas,question]=DISCUSSION_TOPICS[g];return '<details class="ticket-disclosure" '+(open?'open':'')+'><summary>科系第 '+g+' 組｜'+esc(PM_LABELS[g])+' <small>'+esc(PM_PLACES[g])+'</small></summary><p class="muted">帶領：'+esc(PM_LEADERS[g])+'</p><p>'+esc(focus)+'</p><p><strong>可以投入的事工</strong></p><ul>'+ideas.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul><p><strong>討論挑戰</strong></p><p>'+esc(question)+'</p></details>';};
  const assigned=staff?PM_LEADERS.findIndex((v,i)=>i>0&&v.split('、').includes(me.name)):group;
- let html='<h2>下午科系討論｜15:30–16:00</h2><p class="muted">'+(staff?'大哥姊帶領版｜六組班表及討論題目':'學生版｜三個共通階段＋自己的科系專屬題目')+'</p>';
+ let html='<h2>下午科系討論｜16:00–16:30</h2><p class="muted">'+(staff?'大哥姊帶領版｜六組班表及討論題目':'學生版｜三個共通階段＋自己的科系專屬題目')+'</p>';
  if(staff)html+='<p class="muted">下午大堂：張敏柔｜2F會堂</p><h3>六組帶領班表</h3>'+PM_LABELS.slice(1).map((name,i)=>'<div class="slot"><span>第 '+(i+1)+' 組</span><div>'+esc(name)+'<br>'+esc(PM_PLACES[i+1])+'｜'+esc(PM_LEADERS[i+1])+'</div></div>').join('');
  html+=DISCUSSION_PHASES.map(s=>block(s)).join('');
- html+='<h3>第四階段｜15:53–16:00・7分鐘</h3>';
+ html+='<h3>第四階段｜16:23–16:30・7分鐘</h3>';
  if(staff)html+=PM_LABELS.slice(1).map((_,i)=>topic(i+1,assigned===i+1)).join('');
  else if(group)html+=topic(group,true);
  else html+='<p class="muted">科系小組待分配，請洽同工。</p>';
