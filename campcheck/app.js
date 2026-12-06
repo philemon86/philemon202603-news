@@ -28,7 +28,7 @@ function renderPmIdentity(){
   if(!staff)sessionStorage.removeItem('campcheck_pending_pm');
   $('pm').textContent=(staff?'帶領科系第 ':'科系第 ')+g+' 組｜'+PM_LABELS[g];
   $('pmPlace').textContent='16:00–16:30｜'+PM_PLACES[g]+'｜帶領：'+PM_LEADERS[g];
-  if($('pmTour'))$('pmTour').textContent=staff?'下午參展：依同工安排；討論時前往指定地點。':'14:30–15:30｜參展第 '+pmTour(g)+' 大組（科系 '+(pmTour(g)*2-1)+'＋'+(pmTour(g)*2)+' 組）';
+  if($('pmTour'))$('pmTour').textContent=(staff?'14:30–15:30｜隨隊參展第 ':'14:30–15:30｜參展第 ')+pmTour(g)+' 大組（科系 '+(pmTour(g)*2-1)+'＋'+(pmTour(g)*2)+' 組）';
  }else{
   $('pm').textContent=staff?'大哥姊｜依同工安排':'科系小組待分配';
   $('pmPlace').textContent=staff?'下午請依完整帶領班表行動。':'請洽現場同工確認科系分組。';
@@ -37,13 +37,14 @@ function renderPmIdentity(){
 }
 let lastSchedule='';
 function afternoonEntries(person){
- const p=pmNumber(person.pm),t=person.team==='大哥姊'?0:pmTour(p),staff=person.team==='大哥姊',sg=staff?PM_LEADERS.findIndex((names,i)=>i>0&&names.split('、').includes(person.name)):p;
+ const p=pmNumber(person.pm),staff=person.team==='大哥姊',sg=staff?PM_LEADERS.findIndex((names,i)=>i>0&&names.split('、').includes(person.name)):p,t=pmTour(sg);
  const rows=(window.campEventSlots||[]).filter(s=>s[0]>='13:30').map(s=>s.slice());
  if(!rows.length)return [];
  const tourTimes=['14:30','14:50','15:10'];
  for(const row of rows){
    const i=tourTimes.indexOf(row[0]);
-   if(i>=0&&t){const floor=PM_ROUTES[t][i];row[2]='參展第 '+t+' 大組｜第 '+(i+1)+' 輪看展';row[3]='伸港 '+floor+'F'+(floor===3?' 展區':' 展區・語音導覽')+'｜聽敲鐘換樓層';}
+   if(i>=0&&t){const floor=PM_ROUTES[t][i];row[2]=(staff?'隨隊參展第 ':'參展第 ')+t+' 大組｜第 '+(i+1)+' 輪看展';row[3]='伸港 '+floor+'F'+(floor===3?' 展區':' 展區・語音導覽')+'｜聽敲鐘換樓層';}
+   if(i>=0&&staff&&!t){if(person.name==='張敏柔'){row[2]='大堂負責｜會堂支援';row[3]='伸港 2F會堂';}else{row[2]='現場支援｜依同工安排';row[3]='伸港教會（依現場分工）';}}
    if(staff&&person.name==='張敏柔'&&['15:30','16:00','16:30'].includes(row[0])){row[2]=row[0]==='16:00'?'大堂負責｜會堂支援':'大堂負責｜'+row[2].replace('下半場｜','');row[3]='伸港 2F會堂';}
    if(row[0]==='16:00'&&sg>0){row[2]=(staff?'帶領':'討論')+'科系第 '+sg+' 組｜'+PM_LABELS[sg];row[3]=PM_PLACES[sg]+'｜'+PM_LEADERS[sg];}
  }
@@ -65,7 +66,8 @@ function compactPersonalEntry(entry){
  if(start==='13:30'){place='伸港 1F 大堂';note='下午行程順延30分鐘；先前禱告、合照與共同導覽依現場安排。';}
  if(start>='14:30'&&start<'15:30'){note='聽敲鐘換樓層'+(raw.includes('語音導覽')?'；使用語音導覽':'')+'；看展後歸還導覽機至2F服務台';}
  if(start==='16:00'){const p=original.match(/科系第\s*([1-6])\s*組/);if(p)title='科系第'+p[1]+'組｜分組討論';note=original+(raw.includes('｜')?'｜帶領：'+raw.split('｜')[1]:'');}
- if(original.startsWith('大堂負責｜')){title=original;note='';}
+ if(original.startsWith('隨隊參展第 ')){title=original;}
+ if(original.startsWith('大堂負責｜')||original.startsWith('現場支援｜')){title=original;note='';}
  if(start==='17:00')place='臺灣總會（18:00抵達）';
  return {title,place,note};
 }
