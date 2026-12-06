@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin"><title>福音成功嶺｜活動報到</title><link rel="icon" type="image/svg+xml" href="/campcheck/favicon.svg?v=tile-1"><link rel="stylesheet" href="/campcheck/style.css?v=pixel-wait"><script src="https://accounts.google.com/gsi/client" async></script><script src="/campcheck/common.js?v=floors-1206" defer></script><script src="/campcheck/app.js?v=floors-1206" defer></script><style>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin"><title>福音成功嶺｜活動報到</title><link rel="icon" type="image/svg+xml" href="/campcheck/favicon.svg?v=tile-1"><link rel="stylesheet" href="/campcheck/style.css?v=pixel-wait"><script src="https://accounts.google.com/gsi/client" async></script><script src="/campcheck/common.js?v=floors-1206" defer></script><script src="/campcheck/app.js?v=buswide-1206" defer></script><style>
 #publicNow,#publicFlow{max-width:620px;margin:0 auto 16px}
 #publicNow{background:var(--green);color:#fff9eb;padding:17px 16px;border:1px solid var(--green);border-top:4px solid var(--gold);font-variant-numeric:tabular-nums}
 #publicNow .pub-kicker{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;letter-spacing:.07em;color:#f3dfb4}
@@ -95,6 +95,19 @@
 #publicFlow .plain-note+ .pub-section{margin-top:9px}
 @media(max-width:420px){#publicFlow .plain-head,.camp-student #publicFlow .pub-slot{grid-template-columns:79px minmax(0,1.15fr) minmax(0,1fr);gap:5px;font-size:12px}#publicFlow .pub-slot time{font-size:11px}}
 #eventViewNav{grid-template-columns:repeat(3,minmax(0,1fr))}#eventViewNav button{font-size:13px;padding:9px 3px;white-space:normal;line-height:1.35}#eventViewNav button:disabled{opacity:.45;cursor:default}#ticket.event-roster-view>:not(#rosterView){display:none!important}#rosterView{min-width:0}#rosterView #participants{margin-top:0}@media(max-width:400px){#eventViewNav{gap:2px;padding:3px}#eventViewNav button{font-size:12px;padding:9px 2px}}.admin-embedded #rosterView .preview-roster-note{display:block;padding:12px;border:1px solid var(--line);font-size:13px;background:#f4f1e7}
+
+/* Full-width boarding cards, independent of the time/icon columns. */
+#personalTimeline #timelineBusDetail{grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;margin-top:4px}
+#timelineBusDetail #studentTransport{width:100%;box-sizing:border-box;padding:4px 0!important}
+#timelineBusDetail .transport-card{grid-template-columns:100px minmax(0,1fr);gap:10px;padding:12px;background:#fffdf5;color:#263e34;min-width:0;box-sizing:border-box}
+#timelineBusDetail .transport-icon{width:100px;max-width:100%;height:auto;filter:none;opacity:1}
+#timelineBusDetail .transport-card h4{font-size:15px;color:#263e34;line-height:1.45}
+#timelineBusDetail .transport-card h4 small{font-size:12px;color:#52625a}
+#timelineBusDetail .transport-teams .transport-team{color:var(--fg)!important;background:var(--team)!important;font-size:12px;padding:4px 6px;white-space:nowrap}
+#timelineBusDetail .transport-card.is-mine{background:#e8efe3}
+#timelineBusDetail #studentTransportList{width:100%;gap:8px}
+@media(max-width:420px){#timelineBusDetail .transport-card{grid-template-columns:88px minmax(0,1fr);padding:9px;gap:8px}#timelineBusDetail .transport-icon{width:88px}}
+@media(max-width:320px){#timelineBusDetail .transport-card{grid-template-columns:70px minmax(0,1fr)}#timelineBusDetail .transport-icon{width:70px}}
 </style></head><body class="camp-student"><header class="appheader">
 <div class="header-inner">
   <span class="header-mark" aria-hidden="true">✣</span>
