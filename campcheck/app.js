@@ -74,7 +74,7 @@ function updateClock(){
    const hostSlot=entries.find(entry=>entry[0]==='11:00');
    if(hostSlot){hostSlot[2]='接待各組｜'+me.role;hostSlot[3]=hostFloor;}
  }
- const travel=entries.find(e=>e[0]==='12:40');if(travel){travel[1]='13:30';if(me.team!=='大哥姊')travel[3]='總會 1F正門｜'+(me.team==='彰真'?'彰真自駕車':['逢甲','中百合'].includes(me.team)?'第一車遊覽車':['中興','朝陽','東海','羅以','苗栗','小羊'].includes(me.team)?'第二車遊覽車':'請洽同工確認車輛');}
+ const travel=entries.find(e=>e[0]==='12:40');if(travel){travel[1]='13:30';if(me.team!=='大哥姊')travel[3]='總會 1F正門｜'+(me.team==='彰真'?'彰真自駕車':['苗栗','羅以'].includes(me.team)?'苗栗、羅以自駕':['逢甲','中百合'].includes(me.team)?'第一車 KAA-2697':['中興','朝陽','東海','小羊'].includes(me.team)?'第二車 KAA-2537':'請洽同工確認車輛');}
  const pm=afternoonEntries(me), all=entries.concat(pm);
  const before=clock.date<'2026-12-06'||clock.date==='2026-12-06'&&clock.time<all[0][0];
  const finished=clock.date>'2026-12-06'||clock.date==='2026-12-06'&&clock.time>='17:30';
