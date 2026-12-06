@@ -19,7 +19,8 @@ function render(){
     return card(label,g.checked+'／'+g.total,`<small>${esc(details)}</small>`);
   }).join('');
   const pmPlaces=['','1F展區','1F泡茶區','2F會堂','2F副堂','2F展區','3F展區'];
-  const pmLeaders=['','呂昕雅','黃琮道','洪上峰','張敏柔','林玉瓊、林琦玉、林琦偉','黃畀予'];
+  const hallLead='張敏柔｜下午大堂（2F會堂）';
+  const pmLeaders=['','呂昕雅','黃琮道','洪上峰、林腓力','林非比','林玉瓊、林琦玉、林琦偉','黃畀予'];
   const pmGroups=stats.pm.filter(g=>Number(g.group)>=1&&Number(g.group)<=6);
   const tourCards=[1,2,3].map(n=>{
     const members=pmGroups.filter(g=>Math.ceil(Number(g.group)/2)===n);
@@ -29,7 +30,7 @@ function render(){
   }).join('');
   const discussionCards=stats.pm.filter(g=>Number(g.group)>=0&&Number(g.group)<=6).sort((a,b)=>(Number(a.group)||7)-(Number(b.group)||7))
     .map(g=>{const n=Number(g.group);return card(n?'科系第 '+n+' 組｜'+PM_LABELS[n]:'待分配',g.checked+'／'+g.total,n?'<small>15:30–16:00｜'+esc(pmPlaces[n])+'<br>帶領：'+esc(pmLeaders[n])+'</small>':'');}).join('');
-  $('afternoon').innerHTML=tourCards+discussionCards;
+  $('afternoon').innerHTML=tourCards+discussionCards+'<p class="muted" style="grid-column:1/-1">'+esc(hallLead)+'</p>';
 }
 async function refresh(){
   try{
