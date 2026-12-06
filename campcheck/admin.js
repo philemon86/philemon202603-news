@@ -26,10 +26,10 @@ function render(){
     const members=pmGroups.filter(g=>Math.ceil(Number(g.group)/2)===n);
     const checked=members.reduce((sum,g)=>sum+Number(g.checked||0),0),total=members.reduce((sum,g)=>sum+Number(g.total||0),0);
     const route=[[1,2,3],[2,3,1],[3,1,2]][n-1].map(x=>x+'F').join(' → ');
-    return card('參展第 '+n+' 大組（'+(n*2-1)+'＋'+(n*2)+'）',checked+'／'+total,'<small>14:00–15:00｜'+esc(route)+'</small>');
+    return card('參展第 '+n+' 大組（'+(n*2-1)+'＋'+(n*2)+'）',checked+'／'+total,'<small>14:30–15:30｜'+esc(route)+'</small>');
   }).join('');
   const discussionCards=stats.pm.filter(g=>Number(g.group)>=0&&Number(g.group)<=6).sort((a,b)=>(Number(a.group)||7)-(Number(b.group)||7))
-    .map(g=>{const n=Number(g.group);return card(n?'科系第 '+n+' 組｜'+PM_LABELS[n]:'待分配',g.checked+'／'+g.total,n?'<small>15:30–16:00｜'+esc(pmPlaces[n])+'<br>帶領：'+esc(pmLeaders[n])+'</small>':'');}).join('');
+    .map(g=>{const n=Number(g.group);return card(n?'科系第 '+n+' 組｜'+PM_LABELS[n]:'待分配',g.checked+'／'+g.total,n?'<small>16:00–16:30｜'+esc(pmPlaces[n])+'<br>帶領：'+esc(pmLeaders[n])+'</small>':'');}).join('');
   $('afternoon').innerHTML=tourCards+discussionCards+'<p class="muted" style="grid-column:1/-1">'+esc(hallLead)+'</p>';
 }
 async function refresh(){
