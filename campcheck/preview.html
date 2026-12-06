@@ -96,6 +96,19 @@
 #publicFlow .plain-note+ .pub-section{margin-top:9px}
 @media(max-width:420px){#publicFlow .plain-head,.camp-student #publicFlow .pub-slot{grid-template-columns:79px minmax(0,1.15fr) minmax(0,1fr);gap:5px;font-size:12px}#publicFlow .pub-slot time{font-size:11px}}
 #eventViewNav{grid-template-columns:repeat(3,minmax(0,1fr))}#eventViewNav button{font-size:13px;padding:9px 3px;white-space:normal;line-height:1.35}#eventViewNav button:disabled{opacity:.45;cursor:default}#ticket.event-roster-view>:not(#rosterView){display:none!important}#rosterView{min-width:0}#rosterView #participants{margin-top:0}@media(max-width:400px){#eventViewNav{gap:2px;padding:3px}#eventViewNav button{font-size:12px;padding:9px 2px}}.admin-embedded #rosterView .preview-roster-note{display:block;padding:12px;border:1px solid var(--line);font-size:13px;background:#f4f1e7}
+
+/* Full-width boarding cards, independent of the time/icon columns. */
+#personalTimeline #timelineBusDetail{grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;margin-top:4px}
+#timelineBusDetail #studentTransport{width:100%;box-sizing:border-box;padding:4px 0!important}
+#timelineBusDetail .transport-card{grid-template-columns:100px minmax(0,1fr);gap:10px;padding:12px;background:#fffdf5;color:#263e34;min-width:0;box-sizing:border-box}
+#timelineBusDetail .transport-icon{width:100px;max-width:100%;height:auto;filter:none;opacity:1}
+#timelineBusDetail .transport-card h4{font-size:15px;color:#263e34;line-height:1.45}
+#timelineBusDetail .transport-card h4 small{font-size:12px;color:#52625a}
+#timelineBusDetail .transport-teams .transport-team{color:var(--fg)!important;background:var(--team)!important;font-size:12px;padding:4px 6px;white-space:nowrap}
+#timelineBusDetail .transport-card.is-mine{background:#e8efe3}
+#timelineBusDetail #studentTransportList{width:100%;gap:8px}
+@media(max-width:420px){#timelineBusDetail .transport-card{grid-template-columns:88px minmax(0,1fr);padding:9px;gap:8px}#timelineBusDetail .transport-icon{width:88px}}
+@media(max-width:320px){#timelineBusDetail .transport-card{grid-template-columns:70px minmax(0,1fr)}#timelineBusDetail .transport-icon{width:70px}}
 </style></head><body class="camp-student"><header class="appheader">
 <div class="header-inner">
   <span class="header-mark" aria-hidden="true">✣</span>
@@ -366,7 +379,7 @@ function updateClock(){
    const detail=group==='bus'?'<details class="timeline-extra" id="timelineBusDetail" '+(oldBusOpen?'open':'')+'><summary>查看搭乘車輛</summary><div id="timelineBusMount"></div></details>':group==='discussion'?'<details class="timeline-extra" id="timelineDiscussionDetail" '+(oldDiscussionOpen?'open':'')+'><summary>查看本組討論題目</summary><div id="timelineDiscussionMount"></div></details>':'';
    const compact=compactPersonalEntry(entry);
    const notes=compact.note&&group!=='discussion'?'<details class="timeline-note"><summary>活動說明</summary><p>'+esc(compact.note)+'</p></details>':'';
-   return '<article id="timeline-'+start.replace(':','')+'" class="slot timeline-slot '+(active?'active':past?'past':'future')+'" '+(active?'aria-current="step"':'')+'><time><b>'+esc(start)+'</b>'+(end?'<small>'+esc(end)+'</small>':'')+'</time><div class="timeline-content">'+(active?'<span class="timeline-current">現在</span>':'')+'<strong>'+esc(compact.place)+'</strong><small>'+esc(compact.title)+'</small>'+notes+detail+'</div></article>';
+   return '<article id="timeline-'+start.replace(':','')+'" class="slot timeline-slot '+(active?'active':past?'past':'future')+'" '+(active?'aria-current="step"':'')+'><time><b>'+esc(start)+'</b>'+(end?'<small>'+esc(end)+'</small>':'')+'</time><div class="timeline-content">'+(active?'<span class="timeline-current">現在</span>':'')+'<strong>'+esc(compact.place)+'</strong><small>'+esc(compact.title)+'</small>'+notes+(group==='bus'?'':detail)+'</div>'+(group==='bus'?detail:'')+'</article>';
   }).join('');
   $('amSchedule').innerHTML=render(entries);
   if($('pmSchedule'))$('pmSchedule').innerHTML=render(pm);
