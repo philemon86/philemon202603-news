@@ -1028,7 +1028,7 @@ footer a:hover { color: var(--frost); }
 #book-C136 .book-stage img { width:calc(50% - .3rem); min-width:0; object-fit:contain; }
 .issue-languages { display:flex; flex-wrap:wrap; justify-content:center; gap:.8rem; padding:.65rem 1rem; }
 .issue-languages a[aria-current] { font-weight:800; }
-</style><link rel="stylesheet" href="assets/layout-v2.css">
+</style><link rel="stylesheet" href="assets/layout-v3.css">
 </head><body class="env-hot nozzle-active"><div id="melt-page-svg-defs">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <defs>
@@ -1194,9 +1194,9 @@ footer a:hover { color: var(--frost); }
 
       <section id="shelf" class="sec-block">
         <div class="sec-top">
-          <div class="sec-title-group stage-hot" id="shelf-sec-group">
+          <div class="sec-title-group stage-hot" id="shelf-sec-group" data-s-hot="热销中" data-s-warm="温销中" data-s-cool="凉销中" data-s-cold="冷销中">
             <h2><em>02</em> 2026 全年书单</h2>
-            <span class="heat-stamp" id="shelf-sec-stamp">热销中</span>
+            <button class="heat-stamp stamp-control" id="shelf-sec-stamp" type="button" title="切换热销标签" aria-live="polite">热销中</button>
           </div>
           <p class="sec-note">腓利门今年的新书与二刷作品。</p>
         </div>
@@ -1387,21 +1387,7 @@ footer a:hover { color: var(--frost); }
         </div>
       <svg class="melt-drip-svg" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><path></path><path></path><path></path></svg></article>
 
-      <article id="book-C296" class="item-card book-card burn-target is-set stage-hot" data-cat="family" data-s-hot="热销中" data-s-warm="温销中" data-s-cool="凉销中" data-s-cold="冷销中" data-init-heat="0.93" style="--sy: 6; --sr: -0.5; --card-heat: 1.000; --card-melt: 1.00; --sk: -0.7; --cm: 1.00;">
-        <div class="card-therm"><div class="card-therm-fill" style="width: 100%;"></div></div>
-        <div class="visual-stage book-stage"><img src="assets/media-v2/c296.webp" alt="新芽的应许" width="513" height="720" loading="lazy" decoding="async"><img src="assets/media-v2/c296-2.webp" alt="绵延的喜乐" width="512" height="720" loading="lazy" decoding="async"><img src="assets/media-v2/c296-3.webp" alt="繁盛的恩典" width="513" height="720" loading="lazy" decoding="async"><img src="assets/media-v2/c296-4.webp" alt="隐藏的盼望" width="512" height="720" loading="lazy" decoding="async"></div>
-        <div class="card-body">
-          <div class="card-head-row">
-            <span class="card-code">C296 · 见证与家庭</span>
-            <span class="heat-stamp">热销中</span>
-          </div>
-          <h4><a href="https://www.pbooks.com.tw/products/c296" target="_blank" rel="noopener">《台湾传教100周年见证集》</a></h4>
-          <p class="item-desc">精选 1994 到 2024 年间刊物里的蒙恩见证，不用再回头翻三十年的旧杂志。整套分成四册：《新芽的应许》、《绵延的喜乐》、《繁盛的恩典》、《隐藏的盼望》。</p>
-          <div class="card-footer">
-            <a class="buy-btn" href="https://www.pbooks.com.tw/products/c296" target="_blank" rel="noopener">购买全套四册 ↗</a>
-          </div>
-        </div>
-      <svg class="melt-drip-svg" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><path></path><path></path><path></path><path></path></svg></article>
+      
 
       <article id="book-C293" class="item-card book-card burn-target stage-hot" data-cat="family" data-s-hot="热销中" data-s-warm="温销中" data-s-cool="凉销中" data-s-cold="冷销中" data-init-heat="0.66" style="--sy: 6; --sr: -1.1; --card-heat: 0.762; --card-melt: 1.00; --sk: 0.75; --cm: 1.00;">
         <div class="card-therm"><div class="card-therm-fill" style="width: 100%;"></div></div>
@@ -1450,6 +1436,21 @@ footer a:hover { color: var(--frost); }
           </div>
         </div>
       <svg class="melt-drip-svg" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><path></path><path></path><path></path></svg></article>
+      <article id="book-C296" class="item-card book-card burn-target is-set set-feature stage-hot" data-cat="family" data-s-hot="热销中" data-s-warm="温销中" data-s-cool="凉销中" data-s-cold="冷销中" data-init-heat="0.93" style="--sy: 6; --sr: -0.5; --card-heat: 1.000; --card-melt: 1.00; --sk: -0.7; --cm: 1.00;">
+        <div class="card-therm"><div class="card-therm-fill" style="width: 100%;"></div></div>
+        <div class="visual-stage book-stage"><img src="assets/media-v2/c296.webp" alt="新芽的应许" width="513" height="720" loading="lazy" decoding="async"><img src="assets/media-v2/c296-2.webp" alt="绵延的喜乐" width="512" height="720" loading="lazy" decoding="async"><img src="assets/media-v2/c296-3.webp" alt="繁盛的恩典" width="513" height="720" loading="lazy" decoding="async"><img src="assets/media-v2/c296-4.webp" alt="隐藏的盼望" width="512" height="720" loading="lazy" decoding="async"></div>
+        <div class="card-body">
+          <div class="card-head-row">
+            <span class="card-code">C296 · 见证与家庭</span>
+            <span class="heat-stamp">热销中</span>
+          </div>
+          <h4><a href="https://www.pbooks.com.tw/products/c296" target="_blank" rel="noopener">《台湾传教100周年见证集》</a></h4>
+          <p class="item-desc">精选 1994 到 2024 年间刊物里的蒙恩见证，不用再回头翻三十年的旧杂志。整套分成四册：《新芽的应许》、《绵延的喜乐》、《繁盛的恩典》、《隐藏的盼望》。</p>
+          <div class="card-footer">
+            <a class="buy-btn" href="https://www.pbooks.com.tw/products/c296" target="_blank" rel="noopener">购买全套四册 ↗</a>
+          </div>
+        </div>
+      <svg class="melt-drip-svg" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><path></path><path></path><path></path><path></path></svg></article>
     </div>
       </section>
     </main>
@@ -1544,13 +1545,13 @@ footer a:hover { color: var(--frost); }
       [74, 178, 248]
     ];
 
-    const boxTargets = Array.from(document.querySelectorAll('.hero-sign, .item-card, #gifts-sec-group')).map((el, idx) => {
+    const boxTargets = Array.from(document.querySelectorAll('.hero-sign, .item-card, .sec-title-group[data-s-hot]')).map((el, idx) => {
       const cols = el.classList.contains('is-set') ? [48, 114, 182, 248] : dripCols[idx % dripCols.length];
       return {
         el,
         stamp: el.querySelector('.heat-stamp'),
         therm: el.querySelector('.card-therm-fill'),
-        drips: el.id === 'gifts-sec-group' ? null : createDrips(el, cols),
+        drips: el.classList.contains('sec-title-group') ? null : createDrips(el, cols),
         labels: {
           hot: el.getAttribute('data-s-hot') || '热销中',
           warm: el.getAttribute('data-s-warm') || '温销中',
@@ -1565,12 +1566,12 @@ footer a:hover { color: var(--frost); }
       };
     });
 
-    const giftHeader = boxTargets.find(t => t.el.id === 'gifts-sec-group');
-    if (giftHeader?.stamp) {
-      const nextHeat = {hot: .54, warm: .30, cool: .07, cold: .90};
-      giftHeader.stamp.addEventListener('click', () => {
-        giftHeader.heat = nextHeat[getStage(giftHeader.heat)];
-        giftHeader.grace = 8;
+    const nextHeat = {hot: .54, warm: .30, cool: .07, cold: .90};
+    for (const target of boxTargets) {
+      if (!target.stamp?.classList.contains('stamp-control')) continue;
+      target.stamp.addEventListener('click', () => {
+        target.heat = nextHeat[getStage(target.heat)];
+        target.grace = 8;
       });
     }
 
