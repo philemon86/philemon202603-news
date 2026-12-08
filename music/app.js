@@ -5,6 +5,14 @@
   const stringsCanvas = $('stringsCanvas');
   const sctx = stringsCanvas.getContext('2d');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const lyricFlowToggle = $('lyricFlowToggle');
+  const lyricFlowStorageKey = 'tjc-lyric-flow-override';
+  let lyricFlowOverride = false;
+  try {
+    lyricFlowOverride = localStorage.getItem(lyricFlowStorageKey) === 'on';
+  } catch {
+    // The control still works for this visit when storage is unavailable.
+  }
 
   let filter = 'all';
   let current = null;
@@ -501,11 +509,28 @@
     refreshList();
     syncUI();
   }));
-  reducedMotion.addEventListener('change', () => {
+  function syncLyricMotion() {
+    lyricFlowToggle.hidden = !reducedMotion.matches;
+    lyricFlowToggle.setAttribute('aria-checked', String(lyricFlowOverride));
+    lyricFlowToggle.textContent = lyricFlowOverride ? '暫停流動' : '播放流動';
     postponeIdleScroll();
     ripple.clear();
+    lastFrame = 0;
+    if (reducedMotion.matches && !lyricFlowOverride) scrollVel = 0;
     requestFrame();
+  }
+  lyricFlowToggle.addEventListener('click', () => {
+    lyricFlowOverride = !lyricFlowOverride;
+    try {
+      if (lyricFlowOverride) localStorage.setItem(lyricFlowStorageKey, 'on');
+      else localStorage.removeItem(lyricFlowStorageKey);
+    } catch {
+      // The current page keeps the selected setting.
+    }
+    syncLyricMotion();
   });
+  reducedMotion.addEventListener('change', syncLyricMotion);
+  syncLyricMotion();
 
   $('brandResetBtn').addEventListener('click', () => {
     scrollY = 0;
@@ -706,7 +731,7 @@
       setOceanPaused(false);
       return;
     }
-    const moving = !reducedMotion.matches;
+    const moving = !reducedMotion.matches || lyricFlowOverride;
     const interacting = canvasW <= 640 && (gesture?.touch || rulerDragging || Math.abs(scrollVel) > 75);
     setOceanPaused(moving && Boolean(interacting));
     const budget = 1000 / (canvasW > 640 ? 45 : interacting ? 60 : 30);
