@@ -457,7 +457,7 @@
   }
 
   function disturb(x, y, strength, now) {
-    if (reducedMotion.matches) return;
+    if (reducedMotion.matches && !lyricFlowOverride) return;
     ripple.disturb(x, y, strength, now);
     lastRipple = now;
     requestFrame();
@@ -575,7 +575,7 @@
       touch: event.pointerType === 'touch', movedAt: now, row: activeDetailRowIdx, nextNote: now + 140
     };
     stringsCanvas.setPointerCapture(pointerId);
-    disturb(x, y, 2.5, now);
+    disturb(x, y, gesture.touch ? 2.5 : 5, now);
     requestFrame();
   });
 
@@ -765,11 +765,12 @@
       if (thumb.style.top !== marker) thumb.style.top = marker;
 
       const activeSongId = isPlaying() ? current?.id : null;
+      const pressedRow = gesture && !gesture.scroll && !gesture.touch ? activeDetailRowIdx : null;
       // Complete atlas writes before sampling the same canvases to draw the frame.
       for (let row = lo; row <= hi; row++) {
         const song = songForRow(row);
         const stream = getSongGlyphs(song);
-        if (song.id === activeSongId && !stream.highlighted) {
+        if ((song.id === activeSongId || row === pressedRow) && !stream.highlighted) {
           for (const glyph of stream.glyphs) {
             if (glyph.type) glyph.highlight = playingAtlas.rasterize(playingAtlas.measure(glyph.type.char));
           }
@@ -782,7 +783,7 @@
         const playing = song.id === activeSongId;
         if (moving) lane.offset += lane.speed * dt * (playing ? .5 : 1);
         traceCurrent(lane, canvasW, rowBaseline(row), row * rowH, flowTime, ripple);
-        drawCurrent(lane, getSongGlyphs(song), playing);
+        drawCurrent(lane, getSongGlyphs(song), playing || row === pressedRow);
       }
       for (const row of rowStates.keys()) {
         if (row < lo - 12 || row > hi + 12) rowStates.delete(row);
