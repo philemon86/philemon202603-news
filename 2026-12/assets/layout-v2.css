@@ -1,0 +1,76 @@
+/* December 2026: responsive masthead and edge-to-edge photography. */
+.dry-hud { gap: clamp(.5rem, 1.4vw, 1rem); }
+.dry-hud .issue-languages {
+  display: flex; flex-wrap: nowrap; align-items: center;
+  justify-content: flex-start; gap: 2px; padding: 0; min-width: 0;
+  line-height: 1.15; flex-shrink: 0;
+}
+.issue-languages a {
+  display: inline-flex; align-items: center; min-height: 38px;
+  padding: 0 .42rem; border-radius: 5px; text-decoration: none;
+  font-size: .79rem; white-space: nowrap;
+}
+.issue-languages a[aria-current="page"] { background: var(--ink); color: #fff; }
+.issue-languages a:not([aria-current]):hover { background: rgba(255,255,255,.62); }
+.dry-hud .hud-nav { margin-left: 0; gap: .86rem; }
+.dry-hud .hud-status-wrap { min-width: 0; }
+.dry-hud .hud-bar { width: clamp(54px, 9vw, 112px); }
+.heat-stamp.stamp-control { cursor: pointer; }
+.stamp-control:focus-visible, .issue-languages a:focus-visible {
+  outline: 2px solid var(--ink); outline-offset: 3px;
+}
+.gift-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.item-card, .hero-sign, .hero-sign .sign-meta, .sec-top h2, .card-body { min-width: 0; }
+.card-body h4, .sec-top h2, .hero-sign strong, .item-desc { overflow-wrap: anywhere; }
+.item-card .card-therm { flex: 0 0 3px; border-radius: 12px 12px 0 0; overflow: clip; }
+.item-card .visual-stage, .book-card.is-set .visual-stage, #book-C136 .book-stage {
+  display: block; isolation: isolate; overflow: hidden; padding: 0;
+  min-height: 0; min-width: 0; border: 0; border-radius: 0;
+  background: #e9e0cc;
+}
+.gift-card .visual-stage { aspect-ratio: 1; }
+.item-card .visual-stage img, .item-card.stage-hot .visual-stage img,
+.book-card.is-set .visual-stage img, #book-C136 .book-stage img {
+  display: block; width: 100%; height: auto; max-width: none; max-height: none;
+  min-width: 0; border: 0; background: transparent; box-shadow: none; filter: none;
+}
+.gift-card .visual-stage .main-img,
+.gift-card .visual-stage .inside-img, .item-card.stage-hot.gift-card .visual-stage .inside-img {
+  width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: 50% 50%;
+}
+.gift-card .visual-stage .inside-img { position: absolute; inset: 0; border-radius: 0; }
+.book-card .visual-stage img { object-fit: contain; }
+.book-card.is-set .visual-stage, #book-C136 .book-stage {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 0;
+}
+@media (min-width: 981px) {
+  .book-card.is-set .visual-stage { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (max-width: 1100px) {
+  .gift-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 850px) {
+  .gift-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .dry-hud { --gutter: clamp(.5rem, 3.5vw, 1.5rem); }
+}
+@media (max-width: 640px) {
+  body { --gutter: clamp(14px, 4.2vw, 26px); }
+  .dry-hud { padding-block: .36rem; gap: .3rem; }
+  .dry-hud .hud-status-wrap { gap: .38rem; }
+  .dry-hud .hud-temp { font-size: .76rem; min-width: 0; white-space: nowrap; }
+  .dry-hud .sound-toggle { font-size: .67rem; padding: .28rem .42rem; }
+  .dry-hud .issue-languages a { padding-inline: .35rem; font-size: .76rem; }
+  .hero h1 { font-size: clamp(34px, 11.2vw, 58px); }
+  html[lang="en"] .hero h1 { font-size: clamp(30px, 10vw, 55px); }
+  .t-row { max-width: 100%; overflow-wrap: anywhere; }
+  .melt-wrap, .hero-sub { max-width: 100%; }
+  .gift-grid, .book-grid, .hero-signs { grid-template-columns: minmax(0,1fr); gap: 22px; }
+  .sec-top { gap: .5rem .8rem; margin-bottom: 1.3rem; }
+  .hero-sign { padding: .85rem 1rem; }
+  .book-card.is-set .card-body { padding: 1rem; }
+  .cat-tabs { max-width: 100%; flex-wrap: wrap; }
+  .sec-block, .item-card { scroll-margin-top: 60px; }
+}
+@media (max-width: 355px) {
+  .dry-hud .hud-temp { display: none; }
+}
