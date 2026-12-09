@@ -1045,6 +1045,10 @@ footer a:hover { color: var(--frost); }
 body.env-cold #dry-temp-bar .hud-bar-fill { background:linear-gradient(90deg,#236b9c,#8bd8fa); }
 #dry-temp-bar:focus-visible { outline:2px solid var(--frost); outline-offset:3px; }
 @media(min-width:641px){.dry-hud #dry-temp-bar{display:inline-flex;}}
+body[data-hero-climate="warm"] .hero .morph-ch.is-flipped { color:var(--warm-amber)!important; }
+body[data-hero-climate="cool"] .hero .morph-ch.is-flipped { color:var(--cool-teal)!important; }
+body[data-hero-climate="cold"] .hero .morph-ch.is-flipped { color:var(--frost)!important; }
+body[data-hero-climate="frozen"] .hero .morph-ch.is-flipped { color:#21689e!important; text-shadow:0 1px #fff,0 0 14px #a2ddfa; }
 #dry-temp-val::before { content: '❄'; font-size: .8em; }
 #dry-temp-val:focus-visible { outline: 2px solid var(--frost); outline-offset: 3px; }
 #dry-temp-val.is-co2-hit { color:#175d8c; border-color:#75bde9; background:#d9f4ff; box-shadow:0 0 0 3px #c9eaff88,0 0 16px #91d8ff; }
@@ -1090,7 +1094,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
         <a href="#shelf">02 2026 Reading List</a>
       </nav>
       <div class="hud-status-wrap">
-        <button class="hud-temp" id="dry-temp-val" type="button" aria-label="Aim and spray CO₂ at the thermometer, or tap to freeze to −50°C" title="Aim and spray CO₂ at the thermometer, or tap to freeze to −50°C" >+38.0°C</button>
+        <button class="hud-temp" id="dry-temp-val" type="button" aria-label="Aim and spray CO₂ at the thermometer, or tap to freeze to −50°C" title="Aim and spray CO₂ at the thermometer, or tap to freeze to −50°C">38.0°C</button>
         <button class="hud-bar" id="dry-temp-bar" type="button" aria-label="Spray CO₂ at the temperature bar, or tap to cool automatically" title="Spray CO₂ at the temperature bar, or tap to cool automatically"><span class="hud-bar-track" aria-hidden="true"><span class="hud-bar-fill" id="dry-bar-fill" style="width: 100%;"></span></span></button>
         <button class="sound-toggle" id="dry-sound-btn" type="button">Mist sound on</button>
       </div>
@@ -1964,7 +1968,32 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
 
     let heroHeat = 0.85;
     let heroGrace = 0;
-    let isColdState = false;
+    let lastHeroStage = 'hot';
+    const heroTitles = {"warm":"Finally, it's warm.","cool":"Finally, it's cool.","cold":"Finally, it's cold.","frozen":"Finally, it's freezing."};
+    function heroStageForTemperature(temp) {
+      if (temp < 0) return 'frozen';
+      if (temp < 18) return 'cold';
+      if (temp < 25) return 'cool';
+      if (temp < 30) return 'warm';
+      return 'hot';
+    }
+    function updateHeroClimate(temp) {
+      const stage = heroStageForTemperature(temp);
+      if (stage === lastHeroStage) return;
+      lastHeroStage = stage;
+      body.dataset.heroClimate = stage;
+      const phrase = heroTitles[stage];
+      const chars = phrase ? Array.from(phrase) : [];
+      morphChars.forEach((ch,i) => {
+        ch.textContent = stage === 'hot' ? ch.getAttribute('data-hot') : morphChars.length === 1 ? phrase : (chars[i] || '');
+        ch.classList.toggle('is-flipped', stage !== 'hot');
+      });
+      if (heroSub) {
+        const cold = stage === 'cold' || stage === 'frozen';
+        heroSub.textContent = cold ? COLD_SUB : HOT_SUB;
+        heroSub.classList.toggle('is-cold-sub', cold);
+      }
+    }
     let lastStageClass = '';
     let lastTempText = '';
     let lastBarPct = -1;
@@ -2026,18 +2055,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       }
 
       if (freezeFactor > 0) { heroHeat = Math.min(heroHeat, 0.37 * (1-freezeFactor)); heroGrace = 5; }
-      const coldNow = heroHeat < 0.38;
-      if (coldNow !== isColdState) {
-        isColdState = coldNow;
-        morphChars.forEach(ch => {
-          ch.textContent = coldNow ? ch.getAttribute('data-cold') : ch.getAttribute('data-hot');
-          ch.classList.toggle('is-flipped', coldNow);
-        });
-        if (heroSub) {
-          heroSub.textContent = coldNow ? COLD_SUB : HOT_SUB;
-          heroSub.classList.toggle('is-cold-sub', coldNow);
-        }
-      }
+      // Headline stages are updated after the current thermometer value is calculated.
 
       // 2. 只有框框底部滴水＋四段標籤切換
       let sum = 0;
@@ -2089,7 +2107,8 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       const avg = cnt > 0 ? (sum / cnt) * 0.65 + heroHeat * 0.35 : heroHeat;
       ambientTemp = 15.0 + avg * 23.0;
       const shownTemp = globalTemp===null?ambientTemp:globalTemp;
-      const tempC = (shownTemp <= -0.05 ? '−' : shownTemp >= 0.05 ? '+' : '') + Math.abs(shownTemp).toFixed(1) + '°C';
+      updateHeroClimate(globalTemp===null ? Math.min(shownTemp,15+heroHeat*23) : shownTemp);
+      const tempC = (shownTemp <= -0.05 ? '−' : '') + Math.abs(shownTemp).toFixed(1) + '°C';
       const pctBar = globalTemp===null?Math.max(5,Math.min(100,Math.round(avg*100))):Math.max(0,Math.min(100,Math.round((shownTemp+50)/88*100)));
       const envStage = globalTemp!==null && globalTemp<15?'cold':getStage(avg);
 
