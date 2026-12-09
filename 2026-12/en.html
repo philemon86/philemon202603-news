@@ -1034,6 +1034,17 @@ footer a:hover { color: var(--frost); }
 @media (max-width: 1100px) { .dry-hud .issue-home span { display: none; } }
 </style><style>html[lang="en"] .hero-title{font-size:clamp(2.1rem,7vw,6.5rem);overflow-wrap:normal}</style><link rel="stylesheet" href="assets/layout-v3.css">
 <style>
+
+/* Thermometer freeze mode: actual frost, without blocking navigation. */
+.dry-hud #dry-temp-val { display: inline-flex; align-items: center; justify-content: center; gap: .3em; min-width: 0; min-height: 36px; padding: .18rem .4rem; border: 1px solid currentColor; border-radius: 6px; background: rgba(255,255,255,.25); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; white-space: nowrap; }
+#dry-temp-val::before { content: '❄'; font-size: .8em; }
+#dry-temp-val:focus-visible { outline: 2px solid var(--frost); outline-offset: 3px; }
+body.is-deep-freeze #dry-temp-val { color: #175d8c; background: #e4f6ff; box-shadow: 0 0 12px #b6eaff; }
+body.is-deep-freeze { background-color: #d8edf9; }
+body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #9ecbdf; box-shadow: 0 0 0 1px #ffffffad, 0 4px 22px #75b2d132; }
+@media (max-width: 640px) { .dry-hud #dry-temp-val { display:inline-flex; font-size: .73rem; padding-inline: .24rem; min-height: 34px; } }
+@media (max-width: 355px) { .dry-hud .issue-languages a { padding-inline: .22rem; font-size: .70rem; } .dry-hud .hud-status-wrap { gap: .24rem; } .dry-hud #dry-temp-val { display:inline-flex; } }
+
 #gifts-note-heat {
   border: 0; border-bottom: 1px dotted currentColor; background: transparent;
   padding: 0 .12em; margin: 0; min-inline-size: 1.38em; min-block-size: 24px;
@@ -1070,7 +1081,7 @@ footer a:hover { color: var(--frost); }
         <a href="#shelf">02 2026 Reading List</a>
       </nav>
       <div class="hud-status-wrap">
-        <span class="hud-temp" id="dry-temp-val">38.0°C</span>
+        <button class="hud-temp" id="dry-temp-val" type="button" aria-label="Hold the thermometer to freeze the whole page to −50°C" title="Hold the thermometer to freeze the whole page to −50°C">38.0°C</button>
         <div class="hud-bar" aria-hidden="true"><div class="hud-bar-fill" id="dry-bar-fill" style="width: 100%;"></div></div>
         <button class="sound-toggle" id="dry-sound-btn" type="button">Mist sound on</button>
       </div>
@@ -1754,6 +1765,97 @@ footer a:hover { color: var(--frost); }
     let spraying = false;
     let sprayPulse = 0;
 
+    // Full-page ice layer is generated once per viewport size, then revealed progressively.
+    const iceLayer = document.createElement('canvas');
+    const iceCtx = iceLayer.getContext('2d');
+    let frostW = 0, frostH = 0;
+    function buildIce() {
+      if (frostW === W && frostH === H) return;
+      frostW = W; frostH = H;
+      iceLayer.width = W; iceLayer.height = H;
+      const g = iceCtx;
+      const edge = Math.max(22, Math.min(W,H) * .17);
+      for (const [x0,y0,x1,y1] of [[0,0,edge,0],[W,0,W-edge,0],[0,0,0,edge],[0,H,0,H-edge]]) {
+        const fade = g.createLinearGradient(x0,y0,x1,y1);
+        fade.addColorStop(0,'rgba(247,254,255,.92)');
+        fade.addColorStop(.28,'rgba(185,224,248,.42)');
+        fade.addColorStop(1,'rgba(222,243,255,0)');
+        g.fillStyle = fade; g.fillRect(0,0,W,H);
+      }
+      let seed=81302;
+      const rnd=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
+      function line(x,y,angle,length,depth,weight) {
+        const ex=x+Math.cos(angle)*length, ey=y+Math.sin(angle)*length;
+        g.beginPath(); g.moveTo(x,y); g.lineTo(ex,ey); g.lineWidth=weight; g.stroke();
+        if(depth<=0 || length<5) return;
+        for(let k=1;k<=3;k++){
+          const p=.24+k*.19, bx=x+(ex-x)*p, by=y+(ey-y)*p;
+          const len=length*(.20+(1-p)*.22)*( .75+rnd()*.5 );
+          for(const side of [-1,1]) line(bx,by,angle+side*Math.PI/3,len,depth-1,Math.max(.42,weight*.58));
+        }
+      }
+      function crystal(x,y,r,a,opacity) {
+        g.save(); g.globalAlpha=opacity;
+        g.strokeStyle='#f5fcff'; g.shadowColor='#75bde9'; g.shadowBlur=2.8;
+        for(let k=0;k<6;k++) line(x,y,a+k*Math.PI/3,r*(.75+rnd()*.3),2,r>65?1.6:1);
+        g.restore();
+      }
+      for(let x=-12;x<W+20;x+=38+rnd()*27){
+        crystal(x,rnd()*15,35+rnd()*Math.min(95,edge),rnd()*Math.PI,.82+rnd()*.15);
+        crystal(x,H-rnd()*15,35+rnd()*Math.min(95,edge),rnd()*Math.PI,.76+rnd()*.2);
+      }
+      for(let y=20;y<H-10;y+=44+rnd()*33){
+        crystal(rnd()*13,y,28+rnd()*Math.min(80,edge),rnd()*Math.PI,.85);
+        crystal(W-rnd()*13,y,28+rnd()*Math.min(80,edge),rnd()*Math.PI,.85);
+      }
+      for(let i=0;i<Math.min(20,Math.ceil(W*H/52000));i++){
+        crystal(rnd()*W,rnd()*H,10+rnd()*25,rnd()*Math.PI,.25+rnd()*.17);
+      }
+    }
+    function paintIce(level) {
+      if(level<=.001) return;
+      buildIce();
+      ctx.save();
+      ctx.fillStyle='rgba(201,233,251,'+(.12*level).toFixed(3)+')';
+      ctx.fillRect(0,0,W,H);
+      ctx.globalAlpha=Math.min(1,level*1.15);
+      ctx.drawImage(iceLayer,0,0);
+      ctx.restore();
+    }
+    let thermometerHeld=false, autoFreeze=0, globalTemp=null, freezeHold=0, frostLevel=0, ambientTemp=38;
+    function aimAtThermometer(){
+      const r=tempVal.getBoundingClientRect(); mx=r.left+r.width/2; my=r.top+r.height/2;
+      if(nozzle){nozzle.classList.add('is-visible','is-spraying'); nozzle.style.transform='translate3d('+mx+'px,'+my+'px,0)';}
+    }
+    function startThermometer(){
+      if(thermometerHeld) return;
+      thermometerHeld=true;
+      if(globalTemp===null) globalTemp=ambientTemp;
+      aimAtThermometer(); initAudio(); setHiss(true); spawnMist(mx,my,12);
+    }
+    if(tempVal){
+      tempVal.addEventListener('pointerdown', e=>{
+        if(e.button!==0) return;
+        e.stopPropagation();
+        autoFreeze=0;
+        startThermometer();
+        try{tempVal.setPointerCapture(e.pointerId);}catch(_){}
+      });
+      tempVal.addEventListener('lostpointercapture',()=>{if(!autoFreeze) endSpray();});
+      tempVal.addEventListener('keydown',e=>{
+        if(e.key===' '||e.key==='Enter'){e.preventDefault(); if(!e.repeat){autoFreeze=0;startThermometer();}}
+      });
+      tempVal.addEventListener('keyup',e=>{
+        if(e.key===' '||e.key==='Enter'){e.preventDefault();endSpray();}
+      });
+      tempVal.addEventListener('blur',()=>{if(thermometerHeld&&!autoFreeze)endSpray();});
+      // Assistive-technology activation without a pointer.
+      tempVal.addEventListener('click',e=>{
+        if(e.detail===0&&!thermometerHeld){autoFreeze=3.5;startThermometer();}
+      });
+    }
+
+
     if (window.matchMedia && window.matchMedia('(pointer: fine)').matches && nozzle) {
       body.classList.add('nozzle-active');
       window.addEventListener('pointermove', e => {
@@ -1792,11 +1894,14 @@ footer a:hover { color: var(--frost); }
 
     const endSpray = () => {
       spraying = false;
+      thermometerHeld = false;
+      autoFreeze = 0;
       if (nozzle) nozzle.classList.remove('is-spraying');
       setHiss(false);
     };
     window.addEventListener('pointerup', endSpray);
     window.addEventListener('pointercancel', endSpray);
+    window.addEventListener('blur', endSpray);
 
     document.querySelectorAll('.peek-btn').forEach(btn => {
       btn.addEventListener('click', e => {
@@ -1833,7 +1938,24 @@ footer a:hover { color: var(--frost); }
       lastNow = now;
 
       const sy = window.scrollY;
-      const activeSpray = spraying || sprayPulse > 0;
+
+      if(thermometerHeld){
+        aimAtThermometer();
+        globalTemp=Math.max(-50,(globalTemp===null?ambientTemp:globalTemp)-dt*32);
+        if(globalTemp<=-50)freezeHold=4;
+        if(autoFreeze>0){autoFreeze=Math.max(0,autoFreeze-dt);if(autoFreeze===0)endSpray();}
+      }else if(globalTemp!==null){
+        if(freezeHold>0)freezeHold=Math.max(0,freezeHold-dt);
+        else {
+          globalTemp=Math.min(ambientTemp,globalTemp+dt*11);
+          if(globalTemp>=ambientTemp-.01)globalTemp=null;
+        }
+      }
+      const freezeFactor=globalTemp===null?0:Math.max(0,Math.min(1,-globalTemp/50));
+      frostLevel+=(freezeFactor-frostLevel)*Math.min(1,dt*5);
+      body.classList.toggle('is-deep-freeze',freezeFactor>.15);
+
+      const activeSpray = spraying || thermometerHeld || sprayPulse > 0;
       if (sprayPulse > 0) sprayPulse = Math.max(0, sprayPulse - dt);
 
       if (activeSpray) {
@@ -1860,6 +1982,7 @@ footer a:hover { color: var(--frost); }
         else heroHeat = Math.min(1, heroHeat + dt * 0.035);
       }
 
+      if (freezeFactor > 0) { heroHeat = Math.min(heroHeat, 0.37 * (1-freezeFactor)); heroGrace = 5; }
       const coldNow = heroHeat < 0.38;
       if (coldNow !== isColdState) {
         isColdState = coldNow;
@@ -1897,6 +2020,7 @@ footer a:hover { color: var(--frost); }
           else t.heat = Math.min(1, t.heat + dt * t.rate);
         }
 
+        if (freezeFactor > 0) { t.heat = Math.min(t.heat, .17 * (1-freezeFactor)); t.grace = 4; }
         const st = getStage(t.heat);
         if (t.lastStage !== st) {
           t.lastStage = st;
@@ -1920,9 +2044,11 @@ footer a:hover { color: var(--frost); }
       }
 
       const avg = cnt > 0 ? (sum / cnt) * 0.65 + heroHeat * 0.35 : heroHeat;
-      const tempC = (15.0 + avg * 23.0).toFixed(1) + '°C';
-      const pctBar = Math.max(5, Math.min(100, Math.round(avg * 100)));
-      const envStage = getStage(avg);
+      ambientTemp = 15.0 + avg * 23.0;
+      const shownTemp = globalTemp===null?ambientTemp:globalTemp;
+      const tempC = shownTemp.toFixed(1) + '°C';
+      const pctBar = globalTemp===null?Math.max(5,Math.min(100,Math.round(avg*100))):Math.max(0,Math.min(100,Math.round((shownTemp+50)/88*100)));
+      const envStage = globalTemp!==null && globalTemp<15?'cold':getStage(avg);
 
       if (tempC !== lastTempText) {
         lastTempText = tempC;
@@ -1940,6 +2066,7 @@ footer a:hover { color: var(--frost); }
       }
 
       ctx.clearRect(0, 0, W, H);
+      paintIce(frostLevel);
 
       for (let i = fallingDrops.length - 1; i >= 0; i--) {
         const d = fallingDrops[i];
