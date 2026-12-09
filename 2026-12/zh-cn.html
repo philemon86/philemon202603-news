@@ -1037,6 +1037,7 @@ footer a:hover { color: var(--frost); }
 
 /* Thermometer freeze mode: actual frost, without blocking navigation. */
 .dry-hud #dry-temp-val { display: inline-flex; align-items: center; justify-content: center; gap: .3em; min-width: 0; min-height: 36px; padding: .18rem .4rem; border: 1px solid currentColor; border-radius: 6px; background: rgba(255,255,255,.25); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; white-space: nowrap; }
+.dry-hud #dry-temp-val { min-inline-size: 8.7ch; font-variant-numeric: tabular-nums; }
 #dry-temp-val::before { content: '❄'; font-size: .8em; }
 #dry-temp-val:focus-visible { outline: 2px solid var(--frost); outline-offset: 3px; }
 #dry-temp-val.is-co2-hit { color:#175d8c; border-color:#75bde9; background:#d9f4ff; box-shadow:0 0 0 3px #c9eaff88,0 0 16px #91d8ff; }
@@ -1552,16 +1553,19 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
 
     let W = window.innerWidth;
     let H = window.innerHeight;
+    function sizeSprayCanvas(){
+      const s=Math.min(.8,1440/Math.max(W,H));
+      canvas.width=Math.max(1,Math.round(W*s));canvas.height=Math.max(1,Math.round(H*s));
+      ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+    }
     function syncSize() {
       W = window.innerWidth;
       H = window.innerHeight;
-      canvas.width = W;
-      canvas.height = H;
+      sizeSprayCanvas();
       refreshRects();
     }
     window.addEventListener('resize', syncSize, { passive: true });
-    canvas.width = W;
-    canvas.height = H;
+    sizeSprayCanvas();
 
     function getStage(h) {
       if (h >= 0.68) return 'hot';
@@ -1609,8 +1613,9 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       if (target.el.id === 'gifts-sec-group') giftsNoteHeat?.addEventListener('click', cycleHeat);
     }
 
-    let heroTitleRect = null;
+    let heroTitleRect = null, thermometerRect = null;
     function refreshRects() {
+      thermometerRect=tempVal?tempVal.getBoundingClientRect():null;
       const sy = window.scrollY;
       if (heroTitle) {
         const r = heroTitle.getBoundingClientRect();
@@ -1653,7 +1658,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
     }
 
     function setHiss(on) {
-      if (muted || !audioCtx || !hissGain) return;
+      if (!audioCtx || !hissGain || (muted && on)) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
       hissGain.gain.setTargetAtTime(on ? 0.05 : 0.0001, audioCtx.currentTime, 0.04);
     }
@@ -1672,7 +1677,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
 
     function spawnMist(x, y, count) {
       for (let i = 0; i < count; i++) {
-        if (mist.length >= 90) break;
+        if (mist.length >= 36) break;
         const ang = Math.random() * Math.PI * 2;
         const spd = 25 + Math.random() * 110;
         mist.push({
@@ -1689,7 +1694,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
     }
 
     function spawnFallingDrop(x, y, radius) {
-      if (fallingDrops.length >= 45 || y < -20 || y > H + 20) return;
+      if (fallingDrops.length >= 20 || y < -20 || y > H + 20) return;
       fallingDrops.push({
         x, y,
         vy: 38 + Math.random() * 20,
@@ -1704,7 +1709,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       for (const d of t.drips) {
         if (meltFactor <= 0.05) {
           d.t = Math.max(0, d.t - dt * 0.9);
-          d.path.setAttribute('d', '');
+          if(d.path.getAttribute('d'))d.path.setAttribute('d', '');
           continue;
         }
         d.t += dt * d.speed * (0.5 + meltFactor * 0.9);
@@ -1766,78 +1771,83 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
     let spraying = false;
     let sprayPulse = 0;
 
-    // Full-page ice layer is generated once per viewport size, then revealed progressively.
+
+    // Cached frost overlay: one low-resolution texture, composited by the browser.
     const iceLayer = document.createElement('canvas');
-    const iceCtx = iceLayer.getContext('2d');
-    let frostW = 0, frostH = 0;
-    function buildIce() {
-      if (frostW === W && frostH === H) return;
-      frostW = W; frostH = H;
-      iceLayer.width = W; iceLayer.height = H;
-      const g = iceCtx;
-      const edge = Math.max(22, Math.min(W,H) * .17);
-      for (const [x0,y0,x1,y1] of [[0,0,edge,0],[W,0,W-edge,0],[0,0,0,edge],[0,H,0,H-edge]]) {
-        const fade = g.createLinearGradient(x0,y0,x1,y1);
-        fade.addColorStop(0,'rgba(247,254,255,.92)');
-        fade.addColorStop(.28,'rgba(185,224,248,.42)');
+    iceLayer.id='dry-ice-overlay';
+    iceLayer.setAttribute('aria-hidden','true');
+    Object.assign(iceLayer.style,{position:'fixed',inset:'0',width:'100%',height:'100%',zIndex:'94',pointerEvents:'none',opacity:'0',visibility:'hidden',transition:'opacity 100ms linear'});
+    body.appendChild(iceLayer);
+    const iceCtx=iceLayer.getContext('2d');
+    let frostW=0,frostH=0,lastIceOpacity=-1;
+    function buildIce(){
+      if(frostW===W&&frostH===H)return;
+      frostW=W;frostH=H;
+      const scale=Math.min(1,960/Math.max(W,H));
+      const w=Math.max(1,Math.round(W*scale)),h=Math.max(1,Math.round(H*scale));
+      iceLayer.width=w;iceLayer.height=h;
+      const g=iceCtx,edge=Math.max(16,Math.min(w,h)*.18);
+      g.fillStyle='rgba(201,233,251,.12)';g.fillRect(0,0,w,h);
+      for(const [x0,y0,x1,y1] of [[0,0,edge,0],[w,0,w-edge,0],[0,0,0,edge],[0,h,0,h-edge]]){
+        const fade=g.createLinearGradient(x0,y0,x1,y1);
+        fade.addColorStop(0,'rgba(247,254,255,.87)');
+        fade.addColorStop(.35,'rgba(185,224,248,.38)');
         fade.addColorStop(1,'rgba(222,243,255,0)');
-        g.fillStyle = fade; g.fillRect(0,0,W,H);
+        g.fillStyle=fade;g.fillRect(0,0,w,h);
       }
       let seed=81302;
-      const rnd=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
-      function line(x,y,angle,length,depth,weight) {
-        const ex=x+Math.cos(angle)*length, ey=y+Math.sin(angle)*length;
-        g.beginPath(); g.moveTo(x,y); g.lineTo(ex,ey); g.lineWidth=weight; g.stroke();
-        if(depth<=0 || length<5) return;
-        for(let k=1;k<=3;k++){
-          const p=.24+k*.19, bx=x+(ex-x)*p, by=y+(ey-y)*p;
-          const len=length*(.20+(1-p)*.22)*( .75+rnd()*.5 );
-          for(const side of [-1,1]) line(bx,by,angle+side*Math.PI/3,len,depth-1,Math.max(.42,weight*.58));
+      const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+      function segment(x,y,a,l){g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);}
+      function crystal(x,y,r,a){
+        for(let k=0;k<6;k++){
+          const ang=a+k*Math.PI/3,l=r*(.8+rnd()*.25);
+          segment(x,y,ang,l);
+          for(const p of [.38,.65,.84]){
+            const bx=x+Math.cos(ang)*l*p,by=y+Math.sin(ang)*l*p,bl=l*(1-p)*.55;
+            segment(bx,by,ang+Math.PI/3,bl);segment(bx,by,ang-Math.PI/3,bl);
+          }
         }
       }
-      function crystal(x,y,r,a,opacity) {
-        g.save(); g.globalAlpha=opacity;
-        g.strokeStyle='#f5fcff'; g.shadowColor='#75bde9'; g.shadowBlur=2.8;
-        for(let k=0;k<6;k++) line(x,y,a+k*Math.PI/3,r*(.75+rnd()*.3),2,r>65?1.6:1);
-        g.restore();
+      g.beginPath();
+      for(let x=0;x<w+12;x+=27+rnd()*25){
+        crystal(x,rnd()*12,20+rnd()*Math.min(64,edge),rnd()*Math.PI);
+        crystal(x,h-rnd()*12,20+rnd()*Math.min(64,edge),rnd()*Math.PI);
       }
-      for(let x=-12;x<W+20;x+=38+rnd()*27){
-        crystal(x,rnd()*15,35+rnd()*Math.min(95,edge),rnd()*Math.PI,.82+rnd()*.15);
-        crystal(x,H-rnd()*15,35+rnd()*Math.min(95,edge),rnd()*Math.PI,.76+rnd()*.2);
+      for(let y=20;y<h;y+=32+rnd()*23){
+        crystal(rnd()*10,y,20+rnd()*Math.min(64,edge),rnd()*Math.PI);
+        crystal(w-rnd()*10,y,20+rnd()*Math.min(64,edge),rnd()*Math.PI);
       }
-      for(let y=20;y<H-10;y+=44+rnd()*33){
-        crystal(rnd()*13,y,28+rnd()*Math.min(80,edge),rnd()*Math.PI,.85);
-        crystal(W-rnd()*13,y,28+rnd()*Math.min(80,edge),rnd()*Math.PI,.85);
-      }
-      for(let i=0;i<Math.min(20,Math.ceil(W*H/52000));i++){
-        crystal(rnd()*W,rnd()*H,10+rnd()*25,rnd()*Math.PI,.25+rnd()*.17);
-      }
+      g.strokeStyle='rgba(77,153,199,.35)';g.lineWidth=2.1;g.stroke();
+      g.strokeStyle='rgba(250,254,255,.94)';g.lineWidth=.8;g.stroke();
+      g.beginPath();
+      for(let i=0;i<12;i++)crystal(rnd()*w,rnd()*h,6+rnd()*12,rnd()*Math.PI);
+      g.strokeStyle='rgba(250,254,255,.44)';g.lineWidth=.7;g.stroke();
     }
-    function paintIce(level) {
-      if(level<=.001) return;
-      buildIce();
-      ctx.save();
-      ctx.fillStyle='rgba(201,233,251,'+(.12*level).toFixed(3)+')';
-      ctx.fillRect(0,0,W,H);
-      ctx.globalAlpha=Math.min(1,level*1.15);
-      ctx.drawImage(iceLayer,0,0);
-      ctx.restore();
+    function paintIce(level){
+      const opacity=Math.round(Math.min(1,Math.max(0,level)*1.15)*50)/50;
+      if(opacity>0&&(frostW!==W||frostH!==H))buildIce();
+      if(opacity===lastIceOpacity)return;
+      lastIceOpacity=opacity;
+      iceLayer.style.visibility=opacity>0?'visible':'hidden';
+      iceLayer.style.opacity=String(opacity);
     }
     let thermometerHeld=false, autoFreeze=0, globalTemp=null, freezeHold=0, frostLevel=0, ambientTemp=38;
-    let directPressStart=-Infinity;
+    let directPressStart=-Infinity, freezeLocked=false;
     function sprayHitsThermometer(x,y){
       if(!tempVal) return false;
-      const r=tempVal.getBoundingClientRect();
-      if(!r.width||!r.height)return false;
+      const r=thermometerRect;
+      if(!r||!r.width||!r.height)return false;
       const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);
       return Math.hypot(dx,dy)<=32;
     }
     function aimAtThermometer(){
-      const r=tempVal.getBoundingClientRect(); mx=r.left+r.width/2; my=r.top+r.height/2;
+      const r=thermometerRect;if(!r)return; const x=r.left+r.width/2,y=r.top+r.height/2;
+      if(mx===x&&my===y&&nozzle?.classList.contains('is-spraying'))return;
+      mx=x;my=y;
       if(nozzle){nozzle.classList.add('is-visible','is-spraying'); nozzle.style.transform='translate3d('+mx+'px,'+my+'px,0)';}
     }
     function startThermometer(){
-      if(thermometerHeld) return;
+      if(thermometerHeld||freezeLocked||freezeHold>0) return;
       thermometerHeld=true;
       if(globalTemp===null) globalTemp=ambientTemp;
       aimAtThermometer(); initAudio(); setHiss(true); spawnMist(mx,my,12);
@@ -1846,6 +1856,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       tempVal.addEventListener('pointerdown', e=>{
         if(e.button!==0) return;
         e.stopPropagation();
+        if(freezeLocked||freezeHold>0)return;
         autoFreeze=0;
         directPressStart=performance.now();
         startThermometer();
@@ -1861,7 +1872,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       tempVal.addEventListener('blur',()=>{if(thermometerHeld&&!autoFreeze)endSpray();});
       // A short click/tap also starts a complete CO2 burst; a held press remains manual.
       tempVal.addEventListener('click',e=>{
-        if(e.detail===0 || performance.now()-directPressStart<=350){
+        if(!freezeLocked&&freezeHold<=0&&(e.detail===0 || performance.now()-directPressStart<=350)){
           autoFreeze=3.5;
           startThermometer();
         }
@@ -1881,15 +1892,14 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       }, { passive: true });
       document.addEventListener('mouseleave', () => {
         nozzle.classList.remove('is-visible');
-        spraying = false;
-        setHiss(false);
+        endSpray();
       });
     }
 
     document.addEventListener('pointerdown', e => {
       mx = e.clientX;
       my = e.clientY;
-      if (e.target.closest('a, button')) return;
+      if (e.target.closest('a, button')||freezeLocked||freezeHold>0||e.button!==0) return;
       initAudio();
       spraying = true;
       sprayPulse = 0.25;
@@ -1913,9 +1923,11 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       if (nozzle) nozzle.classList.remove('is-spraying');
       setHiss(false);
     };
-    window.addEventListener('pointerup', endSpray);
-    window.addEventListener('pointercancel', endSpray);
-    window.addEventListener('blur', endSpray);
+    const releaseSpray=()=>{endSpray();freezeLocked=false;};
+    window.addEventListener('pointerup', releaseSpray);
+    window.addEventListener('pointercancel', releaseSpray);
+    window.addEventListener('blur', releaseSpray);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseSpray();});
 
     document.querySelectorAll('.peek-btn').forEach(btn => {
       btn.addEventListener('click', e => {
@@ -1944,29 +1956,29 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
     let lastStageClass = '';
     let lastTempText = '';
     let lastBarPct = -1;
-    let lastNow = performance.now();
+    let lastNow = performance.now(), hadParticles=false, lastMistAt=0;
 
     function step() {
       const now = performance.now();
-      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      const dt = Math.min(0.10, (now - lastNow) / 1000);
       lastNow = now;
 
       const sy = window.scrollY;
 
       // The normal movable CO2 nozzle now cools the thermometer on contact,
       // even when spraying began elsewhere and was dragged into the target.
-      const thermometerHit=thermometerHeld || (spraying && sprayHitsThermometer(mx,my));
+      const thermometerHit=!freezeLocked && (thermometerHeld || (spraying && sprayHitsThermometer(mx,my)));
       if(tempVal)tempVal.classList.toggle('is-co2-hit',thermometerHit);
       if(thermometerHit){
         if(thermometerHeld)aimAtThermometer();
         globalTemp=Math.max(-50,(globalTemp===null?ambientTemp:globalTemp)-dt*38);
-        if(globalTemp<=-50)freezeHold=4;
+        if(globalTemp<=-50){freezeHold=4;freezeLocked=true;sprayPulse=0;endSpray();}
         if(autoFreeze>0){autoFreeze=Math.max(0,autoFreeze-dt);if(autoFreeze===0)endSpray();}
       }else if(globalTemp!==null){
         if(freezeHold>0)freezeHold=Math.max(0,freezeHold-dt);
         else {
           globalTemp=Math.min(ambientTemp,globalTemp+dt*11);
-          if(globalTemp>=ambientTemp-.01)globalTemp=null;
+          if(globalTemp>=ambientTemp-.01){globalTemp=null;freezeLocked=false;}
         }
       }
       const freezeFactor=globalTemp===null?0:Math.max(0,Math.min(1,-globalTemp/50));
@@ -1976,8 +1988,8 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       const activeSpray = spraying || thermometerHeld || sprayPulse > 0;
       if (sprayPulse > 0) sprayPulse = Math.max(0, sprayPulse - dt);
 
-      if (activeSpray) {
-        spawnMist(mx, my, spraying ? 3 : 2);
+      if (activeSpray && now-lastMistAt>=50) {
+        lastMistAt=now;spawnMist(mx,my,2);
       }
 
       // 1. 主标与副标感温切换：热 →「出来道歉。」＋「都几号了，我居然还穿短袖。」；冷 →「终于变冷。」＋「都几号了，我终于没穿短袖。」
@@ -2056,7 +2068,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
         }
 
         const pct = Math.round(t.heat * 100);
-        if (t.therm) t.therm.style.width = Math.max(4, pct) + '%';
+        if (t.therm) {const p=Math.max(4,pct);if(t.lastPct!==p){t.lastPct=p;t.therm.style.width=p+'%';}}
 
         if (visible) { sum += t.heat; cnt++; }
       }
@@ -2083,8 +2095,11 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
 
       }
 
-      ctx.clearRect(0, 0, W, H);
       paintIce(frostLevel);
+      const particlesPresent=mist.length>0||fallingDrops.length>0;
+      if(particlesPresent||hadParticles)ctx.clearRect(0,0,W,H);
+      hadParticles=particlesPresent;
+      if(!particlesPresent)return;
 
       for (let i = fallingDrops.length - 1; i >= 0; i--) {
         const d = fallingDrops[i];
@@ -2113,5 +2128,11 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       ctx.globalAlpha = 1;
     }
 
-    window.__ONLY_BOX_DRIP_TIMER__ = setInterval(step, 20);
+    // Limit rendering to 30 fps, and suspend work on hidden tabs.
+    let lastFrame=0;
+    function animate(frame){
+      if(!document.hidden && frame-lastFrame>=32){lastFrame=frame;step();}
+      window.__ONLY_BOX_DRIP_TIMER__=requestAnimationFrame(animate);
+    }
+    window.__ONLY_BOX_DRIP_TIMER__=requestAnimationFrame(animate);
   })();</script></body></html>
