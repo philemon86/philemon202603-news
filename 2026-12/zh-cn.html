@@ -1038,6 +1038,13 @@ footer a:hover { color: var(--frost); }
 /* Thermometer freeze mode: actual frost, without blocking navigation. */
 .dry-hud #dry-temp-val { display: inline-flex; align-items: center; justify-content: center; gap: .3em; min-width: 0; min-height: 36px; padding: .18rem .4rem; border: 1px solid currentColor; border-radius: 6px; background: rgba(255,255,255,.25); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; white-space: nowrap; }
 .dry-hud #dry-temp-val { min-inline-size: 8.7ch; font-variant-numeric: tabular-nums; }
+.dry-hud #dry-temp-bar { height:36px; padding:0; border:0; background:transparent; overflow:visible; align-items:center; flex-shrink:0; touch-action:none; user-select:none; }
+.dry-hud #dry-temp-bar .hud-bar-track { display:block; width:100%; height:6px; border-radius:99px; background:rgba(74,60,42,.14); overflow:hidden; }
+.dry-hud #dry-temp-bar .hud-bar-fill { display:block; }
+.dry-hud #dry-temp-bar.is-co2-hit .hud-bar-track,body.is-deep-freeze #dry-temp-bar .hud-bar-track { background:#c6e6f5; box-shadow:0 0 0 2px #a9d6eb,0 0 9px #9bddff; }
+body.env-cold #dry-temp-bar .hud-bar-fill { background:linear-gradient(90deg,#236b9c,#8bd8fa); }
+#dry-temp-bar:focus-visible { outline:2px solid var(--frost); outline-offset:3px; }
+@media(min-width:641px){.dry-hud #dry-temp-bar{display:inline-flex;}}
 #dry-temp-val::before { content: '❄'; font-size: .8em; }
 #dry-temp-val:focus-visible { outline: 2px solid var(--frost); outline-offset: 3px; }
 #dry-temp-val.is-co2-hit { color:#175d8c; border-color:#75bde9; background:#d9f4ff; box-shadow:0 0 0 3px #c9eaff88,0 0 16px #91d8ff; }
@@ -1084,7 +1091,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       </nav>
       <div class="hud-status-wrap">
         <button class="hud-temp" id="dry-temp-val" type="button" aria-label="用 CO₂ 对准温度计持续喷射，或点一下自动降到 −50°C" title="用 CO₂ 对准温度计持续喷射，或点一下自动降到 −50°C">38.0°C</button>
-        <div class="hud-bar" aria-hidden="true"><div class="hud-bar-fill" id="dry-bar-fill" style="width: 100%;"></div></div>
+        <button class="hud-bar" id="dry-temp-bar" type="button" aria-label="对彩色温度条喷射 CO₂，或点一下自动降温" title="对彩色温度条喷射 CO₂，或点一下自动降温"><span class="hud-bar-track" aria-hidden="true"><span class="hud-bar-fill" id="dry-bar-fill" style="width: 100%;"></span></span></button>
         <button class="sound-toggle" id="dry-sound-btn" type="button">喷气音：开</button>
       </div>
     </header>
@@ -1501,6 +1508,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
     const nozzle = document.getElementById('dry-nozzle');
     const tempVal = document.getElementById('dry-temp-val');
     const barFill = document.getElementById('dry-bar-fill');
+    const barControl = document.getElementById('dry-temp-bar');
     const heroSub = document.querySelector('.hero-sub');
     const heroTitle = document.querySelector('.hero h1');
     const morphChars = Array.from(document.querySelectorAll('.morph-ch'));
@@ -1613,9 +1621,10 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       if (target.el.id === 'gifts-sec-group') giftsNoteHeat?.addEventListener('click', cycleHeat);
     }
 
-    let heroTitleRect = null, thermometerRect = null;
+    let heroTitleRect = null, thermometerRect = null, temperatureBarRect = null;
     function refreshRects() {
       thermometerRect=tempVal?tempVal.getBoundingClientRect():null;
+      temperatureBarRect=barControl?barControl.getBoundingClientRect():null;
       const sy = window.scrollY;
       if (heroTitle) {
         const r = heroTitle.getBoundingClientRect();
@@ -1832,16 +1841,17 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       iceLayer.style.opacity=String(opacity);
     }
     let thermometerHeld=false, autoFreeze=0, globalTemp=null, freezeHold=0, frostLevel=0, ambientTemp=38;
-    let directPressStart=-Infinity, freezeLocked=false;
+    let directPressStart=-Infinity, freezeLocked=false, activeTempControl=tempVal;
     function sprayHitsThermometer(x,y){
-      if(!tempVal) return false;
-      const r=thermometerRect;
-      if(!r||!r.width||!r.height)return false;
-      const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);
-      return Math.hypot(dx,dy)<=32;
+      for(const r of [thermometerRect,temperatureBarRect]){
+        if(!r||!r.width||!r.height)continue;
+        const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);
+        if(dx*dx+dy*dy<=32*32)return true;
+      }
+      return false;
     }
     function aimAtThermometer(){
-      const r=thermometerRect;if(!r)return; const x=r.left+r.width/2,y=r.top+r.height/2;
+      const r=activeTempControl===barControl?temperatureBarRect:thermometerRect;if(!r||!r.width)return; const x=r.left+r.width/2,y=r.top+r.height/2;
       if(mx===x&&my===y&&nozzle?.classList.contains('is-spraying'))return;
       mx=x;my=y;
       if(nozzle){nozzle.classList.add('is-visible','is-spraying'); nozzle.style.transform='translate3d('+mx+'px,'+my+'px,0)';}
@@ -1852,27 +1862,29 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       if(globalTemp===null) globalTemp=ambientTemp;
       aimAtThermometer(); initAudio(); setHiss(true); spawnMist(mx,my,12);
     }
-    if(tempVal){
-      tempVal.addEventListener('pointerdown', e=>{
+    for(const control of [tempVal,barControl].filter(Boolean)){
+      control.addEventListener('pointerdown', e=>{
         if(e.button!==0) return;
         e.stopPropagation();
         if(freezeLocked||freezeHold>0)return;
         autoFreeze=0;
+        activeTempControl=control;
         directPressStart=performance.now();
         startThermometer();
-        try{tempVal.setPointerCapture(e.pointerId);}catch(_){}
+        try{control.setPointerCapture(e.pointerId);}catch(_){}
       });
-      tempVal.addEventListener('lostpointercapture',()=>{if(thermometerHeld&&!autoFreeze) endSpray();});
-      tempVal.addEventListener('keydown',e=>{
-        if(e.key===' '||e.key==='Enter'){e.preventDefault(); if(!e.repeat){autoFreeze=0;startThermometer();}}
+      control.addEventListener('lostpointercapture',()=>{if(thermometerHeld&&!autoFreeze) endSpray();});
+      control.addEventListener('keydown',e=>{
+        if(e.key===' '||e.key==='Enter'){e.preventDefault(); if(!e.repeat){activeTempControl=control;autoFreeze=0;startThermometer();}}
       });
-      tempVal.addEventListener('keyup',e=>{
+      control.addEventListener('keyup',e=>{
         if(e.key===' '||e.key==='Enter'){e.preventDefault();endSpray();}
       });
-      tempVal.addEventListener('blur',()=>{if(thermometerHeld&&!autoFreeze)endSpray();});
+      control.addEventListener('blur',()=>{if(thermometerHeld&&!autoFreeze)endSpray();});
       // A short click/tap also starts a complete CO2 burst; a held press remains manual.
-      tempVal.addEventListener('click',e=>{
+      control.addEventListener('click',e=>{
         if(!freezeLocked&&freezeHold<=0&&(e.detail===0 || performance.now()-directPressStart<=350)){
+          activeTempControl=control;
           autoFreeze=3.5;
           startThermometer();
         }
@@ -1969,6 +1981,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       // even when spraying began elsewhere and was dragged into the target.
       const thermometerHit=!freezeLocked && (thermometerHeld || (spraying && sprayHitsThermometer(mx,my)));
       if(tempVal)tempVal.classList.toggle('is-co2-hit',thermometerHit);
+      if(barControl)barControl.classList.toggle('is-co2-hit',thermometerHit);
       if(thermometerHit){
         if(thermometerHeld)aimAtThermometer();
         globalTemp=Math.max(-50,(globalTemp===null?ambientTemp:globalTemp)-dt*38);
