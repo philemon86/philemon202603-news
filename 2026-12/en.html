@@ -1029,6 +1029,9 @@ footer a:hover { color: var(--frost); }
 #book-C136 .book-stage img { width:calc(50% - .3rem); min-width:0; object-fit:contain; }
 .issue-languages { display:flex; flex-wrap:wrap; justify-content:center; gap:.8rem; padding:.65rem 1rem; }
 .issue-languages a[aria-current] { font-weight:800; }
+.dry-hud .issue-languages .issue-home { gap: .35rem; }
+.dry-hud .issue-home svg { flex-shrink: 0; }
+@media (max-width: 1100px) { .dry-hud .issue-home span { display: none; } }
 </style><style>html[lang="en"] .hero-title{font-size:clamp(2.1rem,7vw,6.5rem);overflow-wrap:normal}</style><link rel="stylesheet" href="assets/layout-v3.css">
 <style>
 #gifts-note-heat {
@@ -1061,7 +1064,7 @@ footer a:hover { color: var(--frost); }
 
 
     <header class="dry-hud">
-      <nav class="issue-languages" aria-label="Languages"><a href="./" lang="zh-Hant" hreflang="zh-Hant">繁中</a><a href="zh-cn.html" lang="zh-Hans" hreflang="zh-Hans">简中</a><a href="en.html" lang="en" hreflang="en" aria-current="page">English</a></nav>
+      <nav class="issue-languages" aria-label="Languages"><a class="issue-home" href="https://www.philemon.com.tw/" aria-label="Back to newsletter homepage" title="Back to newsletter homepage"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="./" lang="zh-Hant" hreflang="zh-Hant">繁中</a><a href="zh-cn.html" lang="zh-Hans" hreflang="zh-Hans">简中</a><a href="en.html" lang="en" hreflang="en" aria-current="page">English</a></nav>
       <nav class="hud-nav">
         <a href="#gifts">01 New Arrivals</a>
         <a href="#shelf">02 2026 Reading List</a>
@@ -1471,6 +1474,7 @@ footer a:hover { color: var(--frost); }
     <footer>
     <b>Philemon Books · December Issue</b>
     <a href="https://www.pbooks.com.tw/collections/2026%E6%96%B0%E6%9B%B8%E4%B8%8A%E6%9E%B6" target="_blank" rel="noopener">See the 2026 reading list ↗</a><a href="https://www.pbooks.com.tw/" target="_blank" rel="noopener">回Philemon Books ↗</a>
+    <a href="https://www.philemon.com.tw/">Back to newsletter homepage ↗</a>
   </footer>
   <script>(function runFixedDripEngine() {
     if (window.__FIXED_DRIP_BOOTED__) return;
