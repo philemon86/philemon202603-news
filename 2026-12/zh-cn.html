@@ -1065,6 +1065,41 @@ body[data-hero-climate="frozen"] .hero .morph-ch.is-flipped { color:#21689e!impo
 @media(max-width:640px) { .gift-price { font-size:1.1rem; } }
 @media(prefers-reduced-motion:reduce) { .price-speech { transition:none; } }
 
+
+/* Floating speech portal: independent of card clipping and layout. */
+.gift-price-row { display:flex; align-items:baseline; flex-wrap:wrap; gap:.4rem; }
+.gift-price-old { font:500 .76rem var(--font-mono); color:var(--ink-muted); }
+.gift-price-row .price-speech { display:none!important; }
+#price-popover { position:fixed; z-index:110; max-width:min(245px,calc(100vw - 24px)); padding:.65rem .85rem; border:1px solid #d28b4b; border-radius:11px; background:#fff8e8; color:#713917; box-shadow:0 5px 22px #4b301b38; font-size:.9rem; line-height:1.5; font-weight:700; pointer-events:none; opacity:0; visibility:hidden; transform:translate(-50%,calc(-100% - 7px)) scale(.94); transition:opacity .15s,transform .18s,visibility .15s; white-space:normal; width:max-content; }
+#price-popover.is-open { opacity:1;visibility:visible;transform:translate(-50%,calc(-100% - 12px)) scale(1); }
+#price-popover::after { content:'';position:absolute;left:var(--tip-x,50%);top:100%;width:10px;height:10px;background:inherit;border-right:1px solid #d28b4b;border-bottom:1px solid #d28b4b;transform:translate(-50%,-5px) rotate(45deg); }
+#price-popover.is-cold { background:#eaf8ff;color:#215c80;border-color:#83b9d6; }
+#price-popover.is-cold::after {border-color:#83b9d6;}
+#price-popover.is-below {transform:translate(-50%,12px) scale(1);}
+#price-popover.is-below::after {top:0;transform:translate(-50%,-6px) rotate(225deg);}
+.score-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2vw,24px);}
+.score-card {display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card-warm);}
+.score-cover {display:grid;place-items:center;aspect-ratio:1;background:#eee9e0;overflow:hidden;position:relative;text-decoration:none;}
+.score-cover img {width:100%;height:100%;object-fit:contain;position:relative;z-index:1;}
+.score-cover .score-fallback {position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:1rem;gap:.5rem;color:var(--brown);font-family:var(--font-serif);}
+.score-fallback b {font-size:1.1rem;}
+.score-meta {display:flex;flex-direction:column;gap:.4rem;padding:.85rem 1rem 1rem;flex:1;}
+.score-meta h3 {font-family:var(--font-serif);font-size:1rem;line-height:1.5;margin:0;}
+.score-meta h3 a {text-decoration:none;}
+.score-meta small {font:600 .72rem var(--font-mono);color:var(--ink-muted);}
+.score-amount {font:800 .95rem var(--font-mono);color:var(--fire);margin-top:auto;}
+.score-variant {font-size:.72rem;color:var(--ink-muted);}
+.score-listen-banner {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;padding:clamp(1rem,3vw,2rem);margin:0 0 1.5rem;border:1px solid #648c99;border-radius:12px;background:#e5eff0;color:#244d59;}
+.score-listen-banner strong {font-family:var(--font-serif);font-size:clamp(1.35rem,3vw,2.2rem);}
+.score-listen-banner small {display:block;font-family:var(--font-mono);letter-spacing:.08em;font-size:.75rem;}
+.score-links {display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;}
+.score-links a {font-weight:700;font-size:.85rem;text-decoration:none;padding:.65rem .85rem;border-radius:6px;border:1px solid currentColor;}
+.score-links a:first-child {background:#244d59;color:#fff;}
+body.env-cold .score-card {background:var(--card-cool);}
+@media(min-width:641px){.hero-signs {grid-template-columns:repeat(3,minmax(0,1fr))!important;}}
+@media(max-width:980px){.score-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:640px){.score-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}.score-meta{padding:.65rem .7rem;}.score-meta h3{font-size:.91rem;}}
+
 #dry-temp-val::before { content: '❄'; font-size: .8em; }
 #dry-temp-val:focus-visible { outline: 2px solid var(--frost); outline-offset: 3px; }
 #dry-temp-val.is-co2-hit { color:#175d8c; border-color:#75bde9; background:#d9f4ff; box-shadow:0 0 0 3px #c9eaff88,0 0 16px #91d8ff; }
@@ -1107,7 +1142,8 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       <nav class="issue-languages" aria-label="切换语言"><a class="issue-home" href="https://www.philemon.com.tw/" aria-label="返回电子报首页" title="返回电子报首页"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>首页</span></a><a href="./" lang="zh-Hant" hreflang="zh-Hant">繁中</a><a href="zh-cn.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简中</a><a href="en.html" lang="en" hreflang="en">English</a></nav>
       <nav class="hud-nav">
         <a href="#gifts">01 新品报到</a>
-        <a href="#shelf">02 2026 全年书单</a>
+        <a href="#scores">02 最新乐谱</a>
+        <a href="#shelf">03 2026 全年书单</a>
       </nav>
       <div class="hud-status-wrap">
         <button class="hud-temp" id="dry-temp-val" type="button" aria-label="用 CO₂ 对准温度计持续喷射，或点一下自动降到 −50°C" title="用 CO₂ 对准温度计持续喷射，或点一下自动降到 −50°C">38.0°C</button>
@@ -1144,9 +1180,10 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
             </div>
             <span class="heat-stamp">热烈上市</span>
           <svg class="melt-drip-svg" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><path></path><path></path><path></path></svg></a>
+          <a class="hero-sign burn-target stage-hot" href="#scores" data-s-hot="热烈上市" data-s-warm="温暖上市" data-s-cool="凉快上市" data-s-cold="冷静上市" data-init-heat="0.78"><div class="sign-meta"><small>02 NEW SCORES</small><strong>最新乐谱</strong></div><span class="heat-stamp">热烈上市</span></a>
           <a class="hero-sign burn-target stage-hot" href="#shelf" data-s-hot="热销中" data-s-warm="温销中" data-s-cool="凉销中" data-s-cold="冷销中" data-init-heat="0.82" style="--card-heat: 0.936; --card-melt: 1.00; --sk: -0.7; --cm: 1.00;">
             <div class="sign-meta">
-              <small>02 2026 BOOKS</small>
+              <small>03 2026 BOOKS</small>
               <strong>2026 全年书单</strong>
             </div>
             <span class="heat-stamp">热销中</span>
@@ -1176,7 +1213,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
           </div>
           <h4><a href="https://www.pbooks.com.tw/products/pb46" target="_blank" rel="noopener">我在这里手提袋</a></h4>
           <p class="item-desc">A4 乐谱整本放进去都不用折。外层牛仔布配黑白格纹内里，里面多做了一格拉链袋放钥匙，省得在袋底捞半天。深蓝、浅蓝、黑三色，袋角绣了一句英文的「我在这里，请差遣我」。</p>
-          <div class="gift-price-row" data-hot="虽然变热，但价钱没升高！" data-cold="降温无法降价哟！"><button class="gift-price is-unverified" type="button" aria-label="价格：查看售价">查看售价</button><span class="price-speech" role="status" aria-hidden="true">虽然变热，但价钱没升高！</span></div><div class="card-footer">
+          <div class="gift-price-row" data-hot="虽然变热，但价钱没升高！" data-cold="降温无法降价哟！"><button class="gift-price" type="button" aria-label="NT$229">NT$229</button><del class="gift-price-old">NT$260</del><span class="price-speech" role="status" aria-hidden="true">虽然变热，但价钱没升高！</span></div><div class="card-footer">
             <a class="buy-btn" href="https://www.pbooks.com.tw/products/pb46" target="_blank" rel="noopener">前往购买 ↗</a>
           </div>
         </div>
@@ -1195,7 +1232,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
           </div>
           <h4><a href="https://www.pbooks.com.tw/products/pg45" target="_blank" rel="noopener">百年拉链领带</a></h4>
           <p class="item-desc">给上台前才发现自己忘了怎么打领带的人。领结已经固定好，套上拉紧就能出门。清晨蓝跟海极蓝两个色号，名字都取自诗篇一三九篇。</p>
-          <div class="gift-price-row" data-hot="虽然变热，但价钱没升高！" data-cold="降温无法降价哟！"><button class="gift-price" type="button" aria-label="价格：NT$199–249">NT$199–249</button><span class="price-speech" role="status" aria-hidden="true">虽然变热，但价钱没升高！</span></div><div class="card-footer">
+          <div class="gift-price-row" data-hot="虽然变热，但价钱没升高！" data-cold="降温无法降价哟！"><button class="gift-price" type="button" aria-label="NT价格：NT$199–24999">NT价格：NT$199–24999</button><span class="price-speech" role="status" aria-hidden="true">虽然变热，但价钱没升高！</span></div><div class="card-footer">
             <a class="buy-btn" href="https://www.pbooks.com.tw/products/pg45" target="_blank" rel="noopener">前往购买 ↗</a>
           </div>
         </div>
@@ -1243,15 +1280,27 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
 <div class="visual-stage"><img class="main-img" src="assets/media-v2/pg11a.webp" alt="圣经保护封套" width="460" height="460" loading="lazy" decoding="async"></div>
 <div class="card-body"><div class="card-head-row"><span class="card-code">PG11A</span><span class="heat-stamp">热烈上市</span></div>
 <h4><a href="https://www.pbooks.com.tw/products/pg11a" target="_blank" rel="noopener">圣经透明保护封套</a></h4>
-<p class="item-desc">透明封套，套上后还看得到原本的封面。仅适用于百周年纪念圣经的皮面款，不适用于拉链索引款。</p><div class="gift-price-row" data-hot="虽然变热，但价钱没升高！" data-cold="降温无法降价哟！"><button class="gift-price is-unverified" type="button" aria-label="价格：查看售价">查看售价</button><span class="price-speech" role="status" aria-hidden="true">虽然变热，但价钱没升高！</span></div><div class="card-footer"><a class="buy-btn" href="https://www.pbooks.com.tw/products/pg11a" target="_blank" rel="noopener">前往购买 ↗</a></div></div>
+<p class="item-desc">透明封套，套上后还看得到原本的封面。仅适用于百周年纪念圣经的皮面款，不适用于拉链索引款。</p><div class="gift-price-row" data-hot="虽然变热，但价钱没升高！" data-cold="降温无法降价哟！"><button class="gift-price" type="button" aria-label="NT$35">NT$35</button><del class="gift-price-old">NT$39</del><span class="price-speech" role="status" aria-hidden="true">虽然变热，但价钱没升高！</span></div><div class="card-footer"><a class="buy-btn" href="https://www.pbooks.com.tw/products/pg11a" target="_blank" rel="noopener">前往购买 ↗</a></div></div>
 </article>
     </div>
       </section>
 
+      <section id="scores" class="sec-block"><div class="sec-top"><div class="sec-title-group stage-hot" id="scores-sec-group" data-s-hot="热烈上市" data-s-warm="温暖上市" data-s-cool="凉快上市" data-s-cold="冷静上市"><h2><em>02</em> 最新创作诗歌乐谱</h2><span class="heat-stamp">热烈上市</span></div><p class="sec-note">H241–H252</p></div><div class="score-listen-banner"><div><small>TJC MUSIC · NEW</small><strong>词海有声</strong></div><div class="score-links"><a href="https://www.philemon.com.tw/music/" target="_blank" rel="noopener">▶ 进入试听网站 ↗</a><a href="https://www.pbooks.com.tw/collections/%E6%9C%AC%E7%89%88%E5%89%B5%E4%BD%9C%E8%A9%A9%E6%AD%8C%E5%96%AE%E8%AD%9C?sort_by=sell_from-desc" target="_blank" rel="noopener">查看全部乐谱 ↗</a></div></div><div class="score-grid"><article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h241" target="_blank" rel="noopener"><span class="score-fallback"><small>H241</small><b>在万民中向神歌唱</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74246300/1796803939_643d3efaaded7be6f176.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74246300/1796803939_643d3efaaded7be6f176.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0MjQ2MzAwLzE3OTY4MDM5MzlfNjQzZDNlZmFhZGVkN2JlNmYxNzYuanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="在万民中向神歌唱" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H241</small><h3><a href="https://www.pbooks.com.tw/products/h241" target="_blank" rel="noopener">在万民中向神歌唱</a></h3><div class="score-amount">NT$20</div></div></article>
+<article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h242" target="_blank" rel="noopener"><span class="score-fallback"><small>H242</small><b>祂必看顾</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74416688/1796803932_f91d44cc5e9a20e752c4.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74416688/1796803932_f91d44cc5e9a20e752c4.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0NDE2Njg4LzE3OTY4MDM5MzJfZjkxZDQ0Y2M1ZTlhMjBlNzUyYzQuanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="祂必看顾" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H242</small><h3><a href="https://www.pbooks.com.tw/products/h242" target="_blank" rel="noopener">祂必看顾</a></h3><div class="score-amount">NT$20</div></div></article>
+<article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h243" target="_blank" rel="noopener"><span class="score-fallback"><small>H243</small><b>真实的爱</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74416689/1796803922_76d5d6c56e9bee07bf8c.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74416689/1796803922_76d5d6c56e9bee07bf8c.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0NDE2Njg5LzE3OTY4MDM5MjJfNzZkNWQ2YzU2ZTliZWUwN2JmOGMuanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="真实的爱" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H243</small><h3><a href="https://www.pbooks.com.tw/products/h243" target="_blank" rel="noopener">真实的爱</a></h3><div class="score-amount">NT$10</div></div></article>
+<article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h244" target="_blank" rel="noopener"><span class="score-fallback"><small>H244</small><b>真正的勇气</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74416690/1796803904_b1cfa26f5459d50cbaee.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74416690/1796803904_b1cfa26f5459d50cbaee.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0NDE2NjkwLzE3OTY4MDM5MDRfYjFjZmEyNmY1NDU5ZDUwY2JhZWUuanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="真正的勇气" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H244</small><h3><a href="https://www.pbooks.com.tw/products/h244" target="_blank" rel="noopener">真正的勇气</a></h3><div class="score-amount">NT$20 <span class="score-variant">／每份</span></div><div class="score-variant">合唱谱／伴奏谱各 NT$20</div></div></article>
+<article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h245" target="_blank" rel="noopener"><span class="score-fallback"><small>H245</small><b>祢就是我的所有</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74416691/1796803869_7e792a4602227ed03b9e.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74416691/1796803869_7e792a4602227ed03b9e.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0NDE2NjkxLzE3OTY4MDM4NjlfN2U3OTJhNDYwMjIyN2VkMDNiOWUuanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="祢就是我的所有" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H245</small><h3><a href="https://www.pbooks.com.tw/products/h245" target="_blank" rel="noopener">祢就是我的所有</a></h3><div class="score-amount">NT$10</div></div></article>
+<article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h246" target="_blank" rel="noopener"><span class="score-fallback"><small>H246</small><b>虚空的虚空</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74416692/1796803860_559860574a454bdb9925.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74416692/1796803860_559860574a454bdb9925.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0NDE2NjkyLzE3OTY4MDM4NjBfNTU5ODYwNTc0YTQ1NGJkYjk5MjUuanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="虚空的虚空" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H246</small><h3><a href="https://www.pbooks.com.tw/products/h246" target="_blank" rel="noopener">虚空的虚空</a></h3><div class="score-amount">NT$20 <span class="score-variant">／每份</span></div><div class="score-variant">合唱谱／伴奏谱各 NT$20</div></div></article>
+<article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h247" target="_blank" rel="noopener"><span class="score-fallback"><small>H247</small><b>默然爱你（四部版）</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74416693/1796803837_1436c685e8d99ad33373.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74416693/1796803837_1436c685e8d99ad33373.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0NDE2NjkzLzE3OTY4MDM4MzdfMTQzNmM2ODVlOGQ5OWFkMzMzNzMuanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="默然爱你（四部版）" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H247</small><h3><a href="https://www.pbooks.com.tw/products/h247" target="_blank" rel="noopener">默然爱你（四部版）</a></h3><div class="score-amount">NT$10</div></div></article>
+<article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h248" target="_blank" rel="noopener"><span class="score-fallback"><small>H248</small><b>向祢献上新歌</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74416694/1796803816_c53117118c42c8a16c38.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74416694/1796803816_c53117118c42c8a16c38.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0NDE2Njk0LzE3OTY4MDM4MTZfYzUzMTE3MTE4YzQyYzhhMTZjMzguanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="向祢献上新歌" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H248</small><h3><a href="https://www.pbooks.com.tw/products/h248" target="_blank" rel="noopener">向祢献上新歌</a></h3><div class="score-amount">NT$30</div></div></article>
+<article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h249" target="_blank" rel="noopener"><span class="score-fallback"><small>H249</small><b>在急难中求告神</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74416695/1796803760_addf25caf4683d9c6a5c.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74416695/1796803760_addf25caf4683d9c6a5c.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0NDE2Njk1LzE3OTY4MDM3NjBfYWRkZjI1Y2FmNDY4M2Q5YzZhNWMuanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="在急难中求告神" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H249</small><h3><a href="https://www.pbooks.com.tw/products/h249" target="_blank" rel="noopener">在急难中求告神</a></h3><div class="score-amount">NT$20</div></div></article>
+<article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h250" target="_blank" rel="noopener"><span class="score-fallback"><small>H250</small><b>是祢，不放手</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74416696/1796803709_4cb631144ecf20ca6fb6.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74416696/1796803709_4cb631144ecf20ca6fb6.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0NDE2Njk2LzE3OTY4MDM3MDlfNGNiNjMxMTQ0ZWNmMjBjYTZmYjYuanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="是祢，不放手" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H250</small><h3><a href="https://www.pbooks.com.tw/products/h250" target="_blank" rel="noopener">是祢，不放手</a></h3><div class="score-amount">NT$20</div></div></article>
+<article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h251" target="_blank" rel="noopener"><span class="score-fallback"><small>H251</small><b>生命的道路</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74416697/1796803696_0c1e58b11371492cfc45.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74416697/1796803696_0c1e58b11371492cfc45.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0NDE2Njk3LzE3OTY4MDM2OTZfMGMxZTU4YjExMzcxNDkyY2ZjNDUuanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="生命的道路" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H251</small><h3><a href="https://www.pbooks.com.tw/products/h251" target="_blank" rel="noopener">生命的道路</a></h3><div class="score-amount">NT$20</div></div></article>
+<article class="score-card"><a class="score-cover" href="https://www.pbooks.com.tw/products/h252" target="_blank" rel="noopener"><span class="score-fallback"><small>H252</small><b>软弱而刚强</b>♪</span><img src="https://cdn.cybassets.com/s/files/27295/products/74416698/1796803633_4e721911409b65736b78.jpeg" data-alternate="https://cdn-general.cybassets.com/s/files/27295/products/74416698/1796803633_4e721911409b65736b78.jpeg" data-thumb="W1siZiIsIjI3Mjk1L3Byb2R1Y3RzLzc0NDE2Njk4LzE3OTY4MDM2MzNfNGU3MjE5MTE0MDliNjU3MzZiNzguanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg" alt="软弱而刚强" loading="lazy" decoding="async" width="480" height="480" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.alternate}else{this.hidden=true;this.style.display='none'}"></a><div class="score-meta"><small>H252</small><h3><a href="https://www.pbooks.com.tw/products/h252" target="_blank" rel="noopener">软弱而刚强</a></h3><div class="score-amount">NT$10</div></div></article></div></section>
       <section id="shelf" class="sec-block">
         <div class="sec-top">
           <div class="sec-title-group stage-hot" id="shelf-sec-group" data-s-hot="热销中" data-s-warm="温销中" data-s-cool="凉销中" data-s-cold="冷销中">
-            <h2><em>02</em> 2026 全年书单</h2>
+            <h2><em>03</em> 2026 全年书单</h2>
             <button class="heat-stamp stamp-control" id="shelf-sec-stamp" type="button" title="切换热销标签" aria-live="polite">热销中</button>
           </div>
           <p class="sec-note">腓利门今年的新书与二刷作品。</p>
@@ -1642,35 +1691,45 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
     }
 
 
+
     const priceTargets=Array.from(document.querySelectorAll('.gift-price-row')).map(row=>({row,button:row.querySelector('.gift-price'),bubble:row.querySelector('.price-speech'),rect:null}));
+    const pricePopover=document.createElement('div');pricePopover.id='price-popover';pricePopover.setAttribute('role','status');pricePopover.setAttribute('aria-live','polite');body.appendChild(pricePopover);
     let activePrice=null,activePriceMode='',sprayedPrice=null,priceTimer=0,priceIntroShown=false;
     function closePriceSpeech(){
       clearTimeout(priceTimer);
-      if(activePrice){activePrice.row.classList.remove('is-price-speaking','is-co2-price');activePrice.bubble.setAttribute('aria-hidden','true');}
-      activePrice=null;activePriceMode='';
+      if(activePrice)activePrice.row.classList.remove('is-price-speaking','is-co2-price');
+      pricePopover.classList.remove('is-open');activePrice=null;activePriceMode='';
+    }
+    function positionPriceSpeech(){
+      if(!activePrice)return;
+      const r=activePrice.button.getBoundingClientRect();
+      if(r.bottom<0||r.top>window.innerHeight){closePriceSpeech();return;}
+      const w=pricePopover.offsetWidth||220;
+      const center=r.left+r.width/2,x=Math.max(w/2+10,Math.min(window.innerWidth-w/2-10,center));
+      const below=r.top<pricePopover.offsetHeight+24;
+      pricePopover.style.left=x+'px';pricePopover.style.top=(below?r.bottom:r.top)+'px';
+      pricePopover.style.setProperty('--tip-x',Math.max(12,Math.min(w-12,center-x+w/2))+'px');
+      pricePopover.classList.toggle('is-below',below);
     }
     function showPriceSpeech(target,mode,persist=false){
       if(!target)return;
       clearTimeout(priceTimer);
-      if(activePrice!==target || activePriceMode!==mode){
-        if(activePrice&&activePrice!==target){activePrice.row.classList.remove('is-price-speaking','is-co2-price');activePrice.bubble.setAttribute('aria-hidden','true');}
+      if(activePrice!==target||activePriceMode!==mode){
+        if(activePrice)activePrice.row.classList.remove('is-price-speaking','is-co2-price');
         activePrice=target;activePriceMode=mode;
-        target.bubble.textContent=mode==='cold'?target.row.dataset.cold:target.row.dataset.hot;
-        target.bubble.setAttribute('aria-hidden','false');
         target.row.classList.toggle('is-co2-price',mode==='cold');
-        target.row.classList.add('is-price-speaking');
+        pricePopover.textContent=mode==='cold'?target.row.dataset.cold:target.row.dataset.hot;
+        pricePopover.classList.toggle('is-cold',mode==='cold');positionPriceSpeech();pricePopover.classList.add('is-open');
       }
       if(!persist)priceTimer=setTimeout(closePriceSpeech,2400);
     }
     function updatePriceSpray(active,x,y,sy){
       if(!active&&!sprayedPrice)return;
       let hit=null;
-      if(active){
-        for(const t of priceTargets){
-          const r=t.rect;if(!r)continue;
-          const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-sy-y,0,y-(r.bottom-sy));
-          if(dx*dx+dy*dy<=20*20){hit=t;break;}
-        }
+      if(active)for(const t of priceTargets){
+        const r=t.rect;if(!r)continue;
+        const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-sy-y,0,y-(r.bottom-sy));
+        if(dx*dx+dy*dy<=400){hit=t;break;}
       }
       if(hit!==sprayedPrice){
         if(hit)showPriceSpeech(hit,'cold',true);
@@ -1684,6 +1743,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       t.button.addEventListener('pointerdown',e=>{if(e.button===0)showPriceSpeech(t,'cold');});
       t.button.addEventListener('click',e=>{if(e.detail===0)showPriceSpeech(t,'cold');});
     }
+    window.addEventListener('scroll',positionPriceSpeech,{passive:true});window.addEventListener('resize',positionPriceSpeech,{passive:true});
     if('IntersectionObserver' in window){
       const priceObserver=new IntersectionObserver(entries=>{
         if(priceIntroShown)return;
@@ -1692,7 +1752,6 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       },{threshold:.7});
       for(const t of priceTargets)priceObserver.observe(t.row);
     }
-
     let heroTitleRect = null, thermometerRect = null, temperatureBarRect = null;
     function refreshRects() {
       thermometerRect=tempVal?tempVal.getBoundingClientRect():null;
