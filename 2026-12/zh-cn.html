@@ -1049,6 +1049,22 @@ body[data-hero-climate="warm"] .hero .morph-ch.is-flipped { color:var(--warm-amb
 body[data-hero-climate="cool"] .hero .morph-ch.is-flipped { color:var(--cool-teal)!important; }
 body[data-hero-climate="cold"] .hero .morph-ch.is-flipped { color:var(--frost)!important; }
 body[data-hero-climate="frozen"] .hero .morph-ch.is-flipped { color:#21689e!important; text-shadow:0 1px #fff,0 0 14px #a2ddfa; }
+
+/* Price tags stay fixed; only their speech bubbles react to CO2. */
+.gift-price-row { position:relative; margin-top:auto; padding:0 0 .65rem; align-self:stretch; }
+.gift-price { border:0; background:transparent; color:var(--fire); font-family:var(--font-mono); font-weight:800; font-size:clamp(.95rem,1.3vw,1.15rem); letter-spacing:-.04em; font-variant-numeric:tabular-nums; padding:.25rem 0; text-align:left; white-space:nowrap; cursor:pointer; touch-action:manipulation; }
+.gift-price.is-unverified { color:var(--ink-muted); font-family:var(--font-sans); font-size:.82rem; letter-spacing:0; font-weight:600; }
+.gift-price:focus-visible { outline:2px solid var(--frost); outline-offset:3px; border-radius:3px; }
+.gift-price-row.is-co2-price .gift-price { color:var(--frost); }
+.gift-price-row + .card-footer { margin-top:0; }
+.price-speech { position:absolute; z-index:6; left:0; right:0; bottom:calc(100% + 5px); margin:0; padding:.55rem .65rem; border-radius:9px; border:1px solid #db914a; color:#713917; background:#fff5e1; box-shadow:0 3px 10px #552a131f; font-size:.8rem; line-height:1.5; font-weight:700; pointer-events:none; opacity:0; visibility:hidden; transform:translateY(4px) scale(.98); transform-origin:bottom left; transition:opacity .16s ease,transform .16s ease,visibility .16s; overflow-wrap:anywhere; }
+.price-speech::after { content:''; position:absolute; left:18px; top:100%; width:9px; height:9px; background:inherit; border-right:1px solid #db914a; border-bottom:1px solid #db914a; transform:translateY(-4px) rotate(45deg); }
+.gift-price-row.is-price-speaking .price-speech { opacity:1; visibility:visible; transform:none; }
+.gift-price-row.is-co2-price .price-speech { border-color:#83b9d6; color:#215c80; background:#e9f8ff; }
+.gift-price-row.is-co2-price .price-speech::after { border-color:#83b9d6; }
+@media(max-width:640px) { .gift-price { font-size:1.1rem; } }
+@media(prefers-reduced-motion:reduce) { .price-speech { transition:none; } }
+
 #dry-temp-val::before { content: '❄'; font-size: .8em; }
 #dry-temp-val:focus-visible { outline: 2px solid var(--frost); outline-offset: 3px; }
 #dry-temp-val.is-co2-hit { color:#175d8c; border-color:#75bde9; background:#d9f4ff; box-shadow:0 0 0 3px #c9eaff88,0 0 16px #91d8ff; }
@@ -1160,7 +1176,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
           </div>
           <h4><a href="https://www.pbooks.com.tw/products/pb46" target="_blank" rel="noopener">我在这里手提袋</a></h4>
           <p class="item-desc">A4 乐谱整本放进去都不用折。外层牛仔布配黑白格纹内里，里面多做了一格拉链袋放钥匙，省得在袋底捞半天。深蓝、浅蓝、黑三色，袋角绣了一句英文的「我在这里，请差遣我」。</p>
-          <div class="card-footer">
+          <div class="gift-price-row" data-hot="虽然变热，但价钱没升高！" data-cold="降温无法降价哟！"><button class="gift-price is-unverified" type="button" aria-label="价格：查看售价">查看售价</button><span class="price-speech" role="status" aria-hidden="true">虽然变热，但价钱没升高！</span></div><div class="card-footer">
             <a class="buy-btn" href="https://www.pbooks.com.tw/products/pb46" target="_blank" rel="noopener">前往购买 ↗</a>
           </div>
         </div>
@@ -1179,7 +1195,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
           </div>
           <h4><a href="https://www.pbooks.com.tw/products/pg45" target="_blank" rel="noopener">百年拉链领带</a></h4>
           <p class="item-desc">给上台前才发现自己忘了怎么打领带的人。领结已经固定好，套上拉紧就能出门。清晨蓝跟海极蓝两个色号，名字都取自诗篇一三九篇。</p>
-          <div class="card-footer">
+          <div class="gift-price-row" data-hot="虽然变热，但价钱没升高！" data-cold="降温无法降价哟！"><button class="gift-price" type="button" aria-label="价格：NT$199–249">NT$199–249</button><span class="price-speech" role="status" aria-hidden="true">虽然变热，但价钱没升高！</span></div><div class="card-footer">
             <a class="buy-btn" href="https://www.pbooks.com.tw/products/pg45" target="_blank" rel="noopener">前往购买 ↗</a>
           </div>
         </div>
@@ -1198,7 +1214,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
           </div>
           <h4><a href="https://www.pbooks.com.tw/products/pg49" target="_blank" rel="noopener">脑海有声・赞美诗压克力钥匙圈</a></h4>
           <p class="item-desc">挑了 11 首熟到不能再熟的赞美诗，把歌词印在透明压克力上。挂在提袋或钥匙串上，瞄到第一句，脑中旋律自己就会接下去。</p>
-          <div class="card-footer">
+          <div class="gift-price-row" data-hot="虽然变热，但价钱没升高！" data-cold="降温无法降价哟！"><button class="gift-price" type="button" aria-label="价格：NT$44">NT$44</button><span class="price-speech" role="status" aria-hidden="true">虽然变热，但价钱没升高！</span></div><div class="card-footer">
             <a class="buy-btn" href="https://www.pbooks.com.tw/products/pg49" target="_blank" rel="noopener">前往购买 ↗</a>
           </div>
         </div>
@@ -1217,7 +1233,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
           </div>
           <h4><a href="https://www.pbooks.com.tw/products/d007" target="_blank" rel="noopener">站立得稳长白袜</a></h4>
           <p class="item-desc">白底黑字，配球鞋刚好在脚踝露出一截。左脚印「专一靠主」，右脚印「站立得稳」，穿成一双刚好凑成一句。</p>
-          <div class="card-footer">
+          <div class="gift-price-row" data-hot="虽然变热，但价钱没升高！" data-cold="降温无法降价哟！"><button class="gift-price" type="button" aria-label="价格：NT$199">NT$199</button><span class="price-speech" role="status" aria-hidden="true">虽然变热，但价钱没升高！</span></div><div class="card-footer">
             <a class="buy-btn" href="https://www.pbooks.com.tw/products/d007" target="_blank" rel="noopener">前往购买 ↗</a>
           </div>
         </div>
@@ -1226,8 +1242,8 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
 <div class="card-therm"><div class="card-therm-fill" style="width:100%"></div></div>
 <div class="visual-stage"><img class="main-img" src="assets/media-v2/pg11a.webp" alt="圣经保护封套" width="460" height="460" loading="lazy" decoding="async"></div>
 <div class="card-body"><div class="card-head-row"><span class="card-code">PG11A</span><span class="heat-stamp">热烈上市</span></div>
-<h4><a href="https://www.pbooks.com.tw/products/pg11a" target="_blank" rel="noopener">圣经保护封套</a></h4>
-<p class="item-desc">透明封套，套上后还看得到原本的封面。仅适用于百周年纪念圣经的皮面款，不适用于拉链索引款。</p><div class="card-footer"><a class="buy-btn" href="https://www.pbooks.com.tw/products/pg11a" target="_blank" rel="noopener">前往购买 ↗</a></div></div>
+<h4><a href="https://www.pbooks.com.tw/products/pg11a" target="_blank" rel="noopener">圣经透明保护封套</a></h4>
+<p class="item-desc">透明封套，套上后还看得到原本的封面。仅适用于百周年纪念圣经的皮面款，不适用于拉链索引款。</p><div class="gift-price-row" data-hot="虽然变热，但价钱没升高！" data-cold="降温无法降价哟！"><button class="gift-price is-unverified" type="button" aria-label="价格：查看售价">查看售价</button><span class="price-speech" role="status" aria-hidden="true">虽然变热，但价钱没升高！</span></div><div class="card-footer"><a class="buy-btn" href="https://www.pbooks.com.tw/products/pg11a" target="_blank" rel="noopener">前往购买 ↗</a></div></div>
 </article>
     </div>
       </section>
@@ -1625,11 +1641,64 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       if (target.el.id === 'gifts-sec-group') giftsNoteHeat?.addEventListener('click', cycleHeat);
     }
 
+
+    const priceTargets=Array.from(document.querySelectorAll('.gift-price-row')).map(row=>({row,button:row.querySelector('.gift-price'),bubble:row.querySelector('.price-speech'),rect:null}));
+    let activePrice=null,activePriceMode='',sprayedPrice=null,priceTimer=0,priceIntroShown=false;
+    function closePriceSpeech(){
+      clearTimeout(priceTimer);
+      if(activePrice){activePrice.row.classList.remove('is-price-speaking','is-co2-price');activePrice.bubble.setAttribute('aria-hidden','true');}
+      activePrice=null;activePriceMode='';
+    }
+    function showPriceSpeech(target,mode,persist=false){
+      if(!target)return;
+      clearTimeout(priceTimer);
+      if(activePrice!==target || activePriceMode!==mode){
+        if(activePrice&&activePrice!==target){activePrice.row.classList.remove('is-price-speaking','is-co2-price');activePrice.bubble.setAttribute('aria-hidden','true');}
+        activePrice=target;activePriceMode=mode;
+        target.bubble.textContent=mode==='cold'?target.row.dataset.cold:target.row.dataset.hot;
+        target.bubble.setAttribute('aria-hidden','false');
+        target.row.classList.toggle('is-co2-price',mode==='cold');
+        target.row.classList.add('is-price-speaking');
+      }
+      if(!persist)priceTimer=setTimeout(closePriceSpeech,2400);
+    }
+    function updatePriceSpray(active,x,y,sy){
+      if(!active&&!sprayedPrice)return;
+      let hit=null;
+      if(active){
+        for(const t of priceTargets){
+          const r=t.rect;if(!r)continue;
+          const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-sy-y,0,y-(r.bottom-sy));
+          if(dx*dx+dy*dy<=20*20){hit=t;break;}
+        }
+      }
+      if(hit!==sprayedPrice){
+        if(hit)showPriceSpeech(hit,'cold',true);
+        else if(sprayedPrice&&activePrice===sprayedPrice)showPriceSpeech(sprayedPrice,'cold');
+        sprayedPrice=hit;
+      }
+    }
+    for(const t of priceTargets){
+      t.button.addEventListener('pointerenter',()=>{if(!sprayedPrice)showPriceSpeech(t,'hot');});
+      t.button.addEventListener('focus',()=>{if(!sprayedPrice)showPriceSpeech(t,'hot');});
+      t.button.addEventListener('pointerdown',e=>{if(e.button===0)showPriceSpeech(t,'cold');});
+      t.button.addEventListener('click',e=>{if(e.detail===0)showPriceSpeech(t,'cold');});
+    }
+    if('IntersectionObserver' in window){
+      const priceObserver=new IntersectionObserver(entries=>{
+        if(priceIntroShown)return;
+        const first=entries.find(e=>e.isIntersecting);
+        if(first){priceIntroShown=true;const t=priceTargets.find(p=>p.row===first.target);if(!activePrice)showPriceSpeech(t,'hot');priceObserver.disconnect();}
+      },{threshold:.7});
+      for(const t of priceTargets)priceObserver.observe(t.row);
+    }
+
     let heroTitleRect = null, thermometerRect = null, temperatureBarRect = null;
     function refreshRects() {
       thermometerRect=tempVal?tempVal.getBoundingClientRect():null;
       temperatureBarRect=barControl?barControl.getBoundingClientRect():null;
       const sy = window.scrollY;
+      for(const t of priceTargets){const r=t.button.getBoundingClientRect();t.rect=r.width&&r.height?{left:r.left,right:r.right,top:r.top+sy,bottom:r.bottom+sy}:null;}
       if (heroTitle) {
         const r = heroTitle.getBoundingClientRect();
         heroTitleRect = { left: r.left, right: r.right, top: r.top + sy, bottom: r.bottom + sy };
@@ -1915,7 +1984,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
     document.addEventListener('pointerdown', e => {
       mx = e.clientX;
       my = e.clientY;
-      if (e.target.closest('a, button')||freezeLocked||freezeHold>0||e.button!==0) return;
+      if ((e.target.closest('a, button')&&!e.target.closest('.gift-price'))||freezeLocked||freezeHold>0||e.button!==0) return;
       initAudio();
       spraying = true;
       sprayPulse = 0.25;
@@ -2028,6 +2097,7 @@ body.is-deep-freeze .item-card, body.is-deep-freeze .hero-sign { border-color: #
       body.classList.toggle('is-deep-freeze',freezeFactor>.15);
 
       const activeSpray = spraying || thermometerHeld || sprayPulse > 0;
+      updatePriceSpray(activeSpray,mx,my,sy);
       if (sprayPulse > 0) sprayPulse = Math.max(0, sprayPulse - dt);
 
       if (activeSpray && now-lastMistAt>=50) {
