@@ -9,7 +9,7 @@ const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}ca
 let prefs={format:'legacy',size:'normal',theme:'system',...read('ssb-prefs',{})},recent=read('ssb-history',[]),scope='all';
 if(prefs.copyStyleVersion!==3){prefs.format='legacy';prefs.copyStyleVersion=3;save('ssb-prefs',prefs);}
 let ready=false,chapters={},results=[],query=null,selection=new Map(),shown=0,searchId=null,generation=0,pending=null,anchor=null,seenChapters=new Set(),observer;
-const worker=new Worker(new URL('./search-worker.js?v=20260907-language',import.meta.url),{type:'module'});
+const worker=new Worker(new URL('./search-worker.js?v=20261213-proofread',import.meta.url),{type:'module'});
 applyPrefs();worker.postMessage({type:'load'});
 worker.onmessage=({data:m})=>{if(m.type==='ready'){ready=true;chapters=m.chapters;$('#status').textContent='';if(pending){const p=pending;pending=null;run(p.raw,p.options);}else loadURL();}else if(m.type==='result'&&m.id===generation){results=m.results;searchId=newSearch(query,results.length,scope,pendingSource);renderResults();}else if(m.type==='error'){if(m.id&&m.id!==generation)return;$('#status').textContent='資料暫時無法載入。';$('#results').replaceChildren(button('重新載入','quiet',()=>{worker.postMessage({type:'load'});$('#status').textContent='正在載入經文…';}));}};
 worker.onerror=()=>{$('#status').textContent='載入中斷，請重新整理後再試。';};
