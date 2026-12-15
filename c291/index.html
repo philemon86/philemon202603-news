@@ -109,9 +109,9 @@ const objects=[{z:26,x:1.65,f:pairArt},{z:45,x:1.55,f:sheaf},{z:45.8,x:2.0,f:she
 const sortedObjects=objects.slice().sort((a,b)=>b.z-a.z);
 const perfStats={stalks:0,renderMs:0,fps:0,scale:1};
 let sceneCache=null,grainPattern=null;
-function render(t){let night=smooth(54,69,cam)*(1-smooth(78,91,cam)),late=smooth(83,99,cam);hor=H*.43+Math.sin(cam*.23)*H*.004+Math.sin(t*1.5)*Math.min(1,Math.abs(target-cam))*.6;F=H*.89;const regard=.52*smooth(9,19,cam)*(1-smooth(23,28,cam))+.26*smooth(88,98,cam);viewX=mix(viewX,lowMotion?0:mouseX+regard,.045);const stationary=finished&&cam===target&&Math.abs(viewX-(lowMotion?0:mouseX+regard))<.008;
+function render(t,finaleAlpha=0){let night=smooth(54,69,cam)*(1-smooth(78,91,cam)),late=smooth(83,99,cam);hor=H*.43+Math.sin(cam*.23)*H*.004+Math.sin(t*1.5)*Math.min(1,Math.abs(target-cam))*.6;F=H*.89;const regard=.52*smooth(9,19,cam)*(1-smooth(23,28,cam))+.26*smooth(88,98,cam);viewX=mix(viewX,lowMotion?0:mouseX+regard,.045);const stationary=finished&&cam===target&&Math.abs(viewX-(lowMotion?0:mouseX+regard))<.008;
 if(stationary&&sceneCache&&sceneCache.w===canvas.width&&sceneCache.h===canvas.height&&Math.abs(sceneCache.v-viewX)<.012){ctx.drawImage(sceneCache.img,0,0,W,H)}else{sky(t,night,late);ground(night,late);for(let b of buildings)house(b[0],b[1],b[2],b[3],night);for(let i=0;i<7;i++)tree((i%2?-1:1)*(7+i*2),112+i*2,3+i%3*.4,night);if(stationary){const img=layer(canvas.width,canvas.height);img.getContext('2d').drawImage(canvas,0,0);sceneCache={img,w:canvas.width,h:canvas.height,v:viewX}}else sceneCache=null;}
-const ob=sortedObjects, maxD=64, center=path(cam)+viewX, half=W*.5;
+const ob=finaleAlpha>0?sortedObjects.filter(o=>o.z!==111).concat([{z:111,x:3.1,f:(x,z,n)=>{ctx.save();ctx.globalAlpha=1-finaleAlpha;pairArt(x,z,n);ctx.restore()}},{z:112,x:0,f:(x,z,n)=>drawFinalBoaz(x,z,n,finaleAlpha)}]).sort((a,b)=>b.z-a.z):sortedObjects, maxD=64, center=path(cam)+viewX, half=W*.5;
 const endingBreeze=smooth(97.5,100,cam),base1=t*1.35,base2=t*2.35,base3=t*.68,base4=t*1.4,base5=t*.76,base6=t*2.7;
 function sway(x,z,p){const local=Math.sin(base1+z*.19+x*.31)*.055+Math.sin(base2+p)*.022;let wind=local;if(endingBreeze>0){const gust=.68+.32*Math.sin(base3-z*.075);const wave=.30*gust*Math.sin(base4-x*.44-z*.20)+.13*Math.sin(base5-x*.19-z*.09)+.035*Math.sin(base6+p);wind=mix(local,wave+local*.65,endingBreeze)}return wind*(lowMotion?.1:1)}
 let oi=0,drawn=0,patches=0; const lastRow=Math.max(0,Math.floor((cam+.6)/.32));
@@ -132,48 +132,21 @@ const cues=[{"page": 47, "chapter": "這是拿俄米嗎？", "start": 5, "durati
 const anchors=[[0,0],[5,2],[39,30],[40,31],[79,49],[92,58],[104,70],[117,85],[151,98],[152,99],[160,100]];
 const END=160, COVER_AT=152, OUTRO_HOLD=7, OUTRO_FADE=3.5, OUTRO_BLEND=4.2, OUTRO_BLEND_AT=OUTRO_HOLD+OUTRO_FADE, audio=$('soundtrack');
 const WIND_URL='/c291/v10-media/field-wind.wav';
-/* New back-cover composition. The two figures are the supplied transparent original illustrations. */
-const backPairArt=new Image(),backBoazArt=new Image(),backCoverArt=new Image();
-backPairArt.src='/c291/v12-media/back-pair.webp';backBoazArt.src='/c291/v12-media/boaz.webp';backCoverArt.src='/c291/assets/cover-back.jpg';
-let backCanvas=null,backGround=null,backGroundKey='',backStalks=[];
+/* V13: the original live wheatfield continues beneath the back-cover characters. */
+const backPairArt=new Image(),backBoazArt=new Image();
+backPairArt.src='/c291/v12-media/back-pair.webp';backBoazArt.src='/c291/v12-media/boaz.webp';
 function backReady(){return backPairArt.complete&&backPairArt.naturalWidth>0&&backBoazArt.complete&&backBoazArt.naturalWidth>0}
-function backGeometry(){const mobile=W/H<.9,hy=H*(mobile?.51:.52),cx=W*.5,unit=Math.min(W*.95,H*.8);return {mobile,hy,cx,unit,farX:cx-unit*.18,nearX:cx+unit*.07}}
-function backRoad(g,v){return {x:mix(g.farX,g.nearX,v)+Math.sin(v*Math.PI)*g.unit*.10,w:g.unit*(.018+.32*v*v)}}
-function backGroundBuild(g){
- const key=[canvas.width,canvas.height,backCoverArt.complete&&backCoverArt.naturalWidth>0].join(':');if(backGround&&key===backGroundKey)return;
- backGroundKey=key;backGround=layer(canvas.width,canvas.height);const c=backGround.getContext('2d');c.setTransform(D,0,0,D,0,0);
- const skyGrad=c.createLinearGradient(0,0,0,g.hy+H*.06);skyGrad.addColorStop(0,'#88aaae');skyGrad.addColorStop(.78,'#92afb0');skyGrad.addColorStop(1,'#b4bfb0');c.fillStyle=skyGrad;c.fillRect(0,0,W,H);
- // Paper-like texture, softly mottled instead of a glossy gradient.
- const r=rng(1283);for(let i=0;i<1900;i++){c.fillStyle=i%3?'rgba(240,230,197,.035)':'rgba(76,109,108,.035)';c.fillRect(r()*W,r()*g.hy,1+r()*W*.012,1+r()*H*.006)}
- function hill(col,y,a,phase){c.beginPath();c.moveTo(0,g.hy+20);for(let i=0;i<=90;i++){const u=i/90,x=u*W,yy=g.hy-y*H-a*H*(.49+.30*Math.sin(u*7.5+phase)+.20*Math.cos(u*15.9+phase*.4));c.lineTo(x,yy)}c.lineTo(W,g.hy+28);c.closePath();c.fillStyle=col;c.fill()}
- hill('#829378',.017,.12,2.8);hill('#667b5c',.009,.085,.8);hill('#526949',0,.064,4.1);
- // Distant cypress silhouettes matching the printed cover, behind the grain.
- const tr=rng(437);for(let j=0;j<10;j++){let x=W*(.65+j*.031),h=H*(.041+tr()*.067),w=h*(.22+tr()*.13),y=g.hy+H*.008;c.fillStyle='#82785b';c.fillRect(x-w*.08,y-h*.3,w*.16,h*.3);c.fillStyle=['#758968','#7e906c','#647c54'][j%3];c.beginPath();c.moveTo(x,y-h);c.bezierCurveTo(x-w*.34,y-h*.9,x-w*.65,y-h*.23,x-w*.28,y-h*.20);c.quadraticCurveTo(x,y-h*.12,x+w*.28,y-h*.2);c.bezierCurveTo(x+w*.7,y-h*.25,x+w*.37,y-h*.9,x,y-h);c.fill()}
- const field=c.createLinearGradient(0,g.hy,0,H);field.addColorStop(0,'#d4b366');field.addColorStop(.38,'#dcb968');field.addColorStop(1,'#d0a450');c.fillStyle=field;c.fillRect(0,g.hy,W,H-g.hy);
- // Use the wheat-only strip from the actual back cover to keep its brush texture.
- if(backCoverArt.complete&&backCoverArt.naturalWidth){const im=backCoverArt,sw=im.naturalWidth*.125,sh=im.naturalHeight*.36,sx=im.naturalWidth*.014,sy=im.naturalHeight*.635,tw=Math.max(W*.12,(H-g.hy)*sw/sh*.92);c.save();c.globalAlpha=.72;for(let x=0,k=0;x<W;x+=tw,k++){c.save();c.translate(x+(k%2?tw:0),g.hy);c.scale(k%2?-1:1,1);c.drawImage(im,sx,sy,sw,sh,0,0,tw+1,H-g.hy);c.restore()}c.restore()}
- // Soft, curved earth path, narrow at Boaz and opening towards the two women.
- c.beginPath();for(let i=0;i<=80;i++){let v=i/80,p=backRoad(g,v),y=mix(g.hy,H+2,v);if(i===0)c.moveTo(p.x-p.w,y);else c.lineTo(p.x-p.w,y)}for(let i=80;i>=0;i--){let v=i/80,p=backRoad(g,v);c.lineTo(p.x+p.w,mix(g.hy,H+2,v))}c.closePath();const dirt=c.createLinearGradient(0,g.hy,0,H);dirt.addColorStop(0,'#9b8c64');dirt.addColorStop(.55,'#93825a');dirt.addColorStop(1,'#806d49');c.fillStyle=dirt;c.fill();
- c.save();c.clip();const dr=rng(813);for(let i=0;i<900;i++){let v=dr(),p=backRoad(g,v);c.fillStyle=i%3?'rgba(222,195,133,.09)':'rgba(81,69,43,.07)';c.fillRect(p.x+(dr()*2-1)*p.w,mix(g.hy,H,v),1+dr()*9,1+dr()*3)}c.restore();
- // Cache the near-field stalk positions; the same stalks sway each frame.
- backStalks=[];const sr=rng(1491);for(let i=0;i<Math.min(380,Math.round(W*.29));i++){let v=.06+sr()*.94,p=backRoad(g,v),x=sr()*W,y=mix(g.hy,H+H*.07,v);if(Math.abs(x-p.x)<p.w+g.unit*.009)continue;let h=H*(.009+.075*v*v)*(.65+sr()*.7);backStalks.push({x,y,h,phase:sr()*6.28,k:Math.floor(sr()*wheat.length)})}backStalks.sort((a,b)=>a.y-b.y);
+function drawFinalBoaz(x,z,night,alpha){
+ const p=proj(x,z);if(!p||p.d<.6||!backBoazArt.naturalWidth)return;
+ const h=1.82*p.s,w=h*backBoazArt.naturalWidth/backBoazArt.naturalHeight;
+ ctx.save();ctx.globalAlpha=alpha;shadow(p,w*.32);ctx.drawImage(backBoazArt,p.x-w*.5,p.y-h,w,h);ctx.restore();
 }
-function drawPaperCloud(c,x,y,w,h,seed){
- const cr=rng(seed);c.save();c.translate(x,y);c.fillStyle='rgba(247,245,224,.68)';c.beginPath();c.moveTo(-w*.49,h*.11);c.bezierCurveTo(-w*.39,-h*.22,-w*.30,-h*.20,-w*.18,-h*.23);c.bezierCurveTo(-w*.09,-h*.58,w*.08,-h*.5,w*.19,-h*.22);c.bezierCurveTo(w*.31,-h*.24,w*.44,-h*.16,w*.5,h*.12);c.quadraticCurveTo(0,h*.29,-w*.49,h*.11);c.fill();for(let i=0;i<48;i++){let xx=(cr()-.5)*w,yy=(cr()-.5)*h*.52;if(Math.abs(xx)<w*.49){c.fillStyle='rgba(246,245,231,.12)';c.fillRect(xx,yy,1+cr()*w*.065,1+cr()*h*.09)}}c.restore();
-}
-function renderBackScene(t){
- if(!backReady())return null;const g=backGeometry();backGroundBuild(g);
- if(!backCanvas||backCanvas.width!==canvas.width||backCanvas.height!==canvas.height)backCanvas=layer(canvas.width,canvas.height);
- const c=backCanvas.getContext('2d');c.setTransform(D,0,0,D,0,0);c.globalAlpha=1;c.drawImage(backGround,0,0,W,H);
- const move=lowMotion?0:Math.sin(t*.065)*W*.013;drawPaperCloud(c,W*.16+move,g.hy*.47,W*.27,H*.047,96);drawPaperCloud(c,W*.82+move,g.hy*.30,W*.28,H*.052,32);drawPaperCloud(c,W*.92-move*.7,g.hy*.77,W*.28,H*.045,41);
- const drift=lowMotion?0:Math.sin(t*1.15)*.9,travel=clamp((elapsed-COVER_AT+outroTime)/(END-COVER_AT+OUTRO_BLEND_AT));
- const bv=.28,br=backRoad(g,bv),bh=H*(g.mobile?.166:.185),bw=bh*backBoazArt.naturalWidth/backBoazArt.naturalHeight,by=mix(g.hy,H,bv);
- // The original waving figure is placed at the bend in the road, fully grounded.
- c.drawImage(backBoazArt,br.x-bw*.5,by-bh+drift,bw,bh);
- for(const p of backStalks){let v=clamp((p.y-g.hy)/(H-g.hy)),sway=lowMotion?0:(Math.sin(t*1.4+p.phase+p.x*.008)*.075+Math.sin(t*.72-p.y*.014)*.05);c.save();c.translate(p.x,p.y);c.transform(1,0,sway,1,0,0);c.globalAlpha=.45+v*.28;c.drawImage(wheat[p.k],-p.h*.22,-p.h,p.h*.44,p.h);c.restore()}
- const pw=Math.min(W*.94,H*.73)*(1+travel*.035),ph=pw*backPairArt.naturalHeight/backPairArt.naturalWidth,px=g.cx+g.unit*.05-pw*.5,py=H-ph+2+drift*.38;
- c.drawImage(backPairArt,px,py,pw,ph);
- return backCanvas;
+function drawFinalPair(t,alpha){
+ if(!backReady()||alpha<=0)return;
+ const travel=clamp((elapsed-COVER_AT+outroTime)/(END-COVER_AT+OUTRO_BLEND_AT));
+ const unit=Math.min(W*.95,H*.8),pw=Math.min(W*.94,H*.73)*(1+travel*.035),ph=pw*backPairArt.naturalHeight/backPairArt.naturalWidth;
+ const drift=lowMotion?0:Math.sin(t*1.15)*.34;
+ ctx.save();ctx.setTransform(D,0,0,D,0,0);ctx.globalAlpha=alpha;ctx.drawImage(backPairArt,W*.5+unit*.05-pw*.5,H-ph+2+drift,pw,ph);ctx.restore();
 }
 function backArtAlpha(){return backReady()?smooth(COVER_AT-1,COVER_AT+4,elapsed):0}
 
@@ -232,8 +205,8 @@ function finishLoop(){
 }
 function renderLoopFrame(t){
  const alpha=backArtAlpha();
- if(alpha<.999)render(t);
- if(alpha>0){const art=renderBackScene(t);if(art){ctx.save();ctx.setTransform(D,0,0,D,0,0);ctx.globalAlpha=alpha;ctx.drawImage(art,0,0,W,H);ctx.restore()}}
+ render(t,alpha);
+ if(alpha>0)drawFinalPair(t,alpha);
  if(!finished||outroTime<OUTRO_BLEND_AT)return;
  const progress=clamp((outroTime-OUTRO_BLEND_AT)/OUTRO_BLEND);
  if(!loopFrame||loopFrame.width!==canvas.width||loopFrame.height!==canvas.height)loopFrame=layer(canvas.width,canvas.height);
@@ -253,7 +226,7 @@ canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!lowMotion
 // V10 adaptive pixel budget. DOM typography remains full screen resolution.
 let lastClock=0;
 let quality=1, maxDpr=1, lastAdjust=0, measured=0, samples=0, lastDraw=0, lastStory=0, nextDraw=0, frameCount=0, fpsStart=0;
-function resize(){W=innerWidth;H=innerHeight;maxDpr=Math.min(devicePixelRatio||1,1.5,Math.sqrt(1650000/(W*H)));D=Math.max(.58,maxDpr*quality);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);sceneCache=null;grainPattern=null;backGround=null;backGroundKey='';backCanvas=null;perfStats.scale=D;nextDraw=0}
+function resize(){W=innerWidth;H=innerHeight;maxDpr=Math.min(devicePixelRatio||1,1.5,Math.sqrt(1650000/(W*H)));D=Math.max(.58,maxDpr*quality);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);sceneCache=null;grainPattern=null;perfStats.scale=D;nextDraw=0}
 window.addEventListener('resize',resize);resize();updateControl();updateStory();
 function loop(ms){
  requestAnimationFrame(loop);let dt=last?Math.min(.5,Math.max(0,(ms-last)/1000)):0;last=ms;
