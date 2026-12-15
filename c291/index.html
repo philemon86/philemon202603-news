@@ -109,9 +109,9 @@ const objects=[{z:26,x:1.65,f:pairArt},{z:45,x:1.55,f:sheaf},{z:45.8,x:2.0,f:she
 const sortedObjects=objects.slice().sort((a,b)=>b.z-a.z);
 const perfStats={stalks:0,renderMs:0,fps:0,scale:1};
 let sceneCache=null,grainPattern=null;
-function render(t,finaleAlpha=0){let night=smooth(54,69,cam)*(1-smooth(78,91,cam)),late=smooth(83,99,cam);hor=H*.43+Math.sin(cam*.23)*H*.004+Math.sin(t*1.5)*Math.min(1,Math.abs(target-cam))*.6;F=H*.89;const regard=.52*smooth(9,19,cam)*(1-smooth(23,28,cam))+.26*smooth(88,98,cam);viewX=mix(viewX,lowMotion?0:mouseX+regard,.045);const stationary=finished&&cam===target&&Math.abs(viewX-(lowMotion?0:mouseX+regard))<.008;
+function render(t,finaleAlpha=0){let night=smooth(54,69,cam)*(1-smooth(78,91,cam)),late=smooth(83,99,cam);const breath=lowMotion?0:finaleAlpha;hor=H*.43+Math.sin(cam*.23)*H*.004+Math.sin(t*1.5)*Math.min(1,Math.abs(target-cam))*.6+breath*Math.min(2,H*.0022)*(Math.sin(t*.95)*.8+Math.sin(t*1.63)*.2);F=H*.89;const regard=.52*smooth(9,19,cam)*(1-smooth(23,28,cam))+.26*smooth(88,98,cam);viewX=mix(viewX,lowMotion?0:mouseX+regard+breath*(Math.sin(t*.83)*.024+Math.sin(t*1.29)*.006),.045);const stationary=finished&&cam===target&&Math.abs(viewX-(lowMotion?0:mouseX+regard))<.008;
 if(stationary&&sceneCache&&sceneCache.w===canvas.width&&sceneCache.h===canvas.height&&Math.abs(sceneCache.v-viewX)<.012){ctx.drawImage(sceneCache.img,0,0,W,H)}else{sky(t,night,late);ground(night,late);for(let b of buildings)house(b[0],b[1],b[2],b[3],night);for(let i=0;i<7;i++)tree((i%2?-1:1)*(7+i*2),112+i*2,3+i%3*.4,night);if(stationary){const img=layer(canvas.width,canvas.height);img.getContext('2d').drawImage(canvas,0,0);sceneCache={img,w:canvas.width,h:canvas.height,v:viewX}}else sceneCache=null;}
-const ob=finaleAlpha>0?sortedObjects.filter(o=>o.z!==111).concat([{z:111,x:3.1,f:(x,z,n)=>{ctx.save();ctx.globalAlpha=1-finaleAlpha;pairArt(x,z,n);ctx.restore()}},{z:112,x:0,f:(x,z,n)=>drawFinalBoaz(x,z,n,finaleAlpha)}]).sort((a,b)=>b.z-a.z):sortedObjects, maxD=64, center=path(cam)+viewX, half=W*.5;
+const ob=finaleAlpha>0?sortedObjects.filter(o=>o.z!==111).concat([{z:111,x:3.1,f:(x,z,n)=>{ctx.save();ctx.globalAlpha=1-finaleAlpha;pairArt(x,z,n);ctx.restore()}},{z:112,x:0,f:(x,z,n)=>drawFinalBoaz(x,z,n,finaleAlpha,t)}]).sort((a,b)=>b.z-a.z):sortedObjects, maxD=64, center=path(cam)+viewX, half=W*.5;
 const endingBreeze=smooth(97.5,100,cam),base1=t*1.35,base2=t*2.35,base3=t*.68,base4=t*1.4,base5=t*.76,base6=t*2.7;
 function sway(x,z,p){const local=Math.sin(base1+z*.19+x*.31)*.055+Math.sin(base2+p)*.022;let wind=local;if(endingBreeze>0){const gust=.68+.32*Math.sin(base3-z*.075);const wave=.30*gust*Math.sin(base4-x*.44-z*.20)+.13*Math.sin(base5-x*.19-z*.09)+.035*Math.sin(base6+p);wind=mix(local,wave+local*.65,endingBreeze)}return wind*(lowMotion?.1:1)}
 let oi=0,drawn=0,patches=0; const lastRow=Math.max(0,Math.floor((cam+.6)/.32));
@@ -136,16 +136,39 @@ const WIND_URL='/c291/v10-media/field-wind.wav';
 const backPairArt=new Image(),backBoazArt=new Image();
 backPairArt.src='/c291/v12-media/back-pair.webp';backBoazArt.src='/c291/v12-media/boaz.webp';
 function backReady(){return backPairArt.complete&&backPairArt.naturalWidth>0&&backBoazArt.complete&&backBoazArt.naturalWidth>0}
-function drawFinalBoaz(x,z,night,alpha){
+function drawFinalBoaz(x,z,night,alpha,t){
  const p=proj(x,z);if(!p||p.d<.6||!backBoazArt.naturalWidth)return;
  const h=1.82*p.s,w=h*backBoazArt.naturalWidth/backBoazArt.naturalHeight;
- ctx.save();ctx.globalAlpha=alpha;shadow(p,w*.32);ctx.drawImage(backBoazArt,p.x-w*.5,p.y-h,w,h);ctx.restore();
+ ctx.save();ctx.globalAlpha=alpha;shadow(p,w*.32);ctx.drawImage(wavingBoaz(t),p.x-w*.56,p.y-h,w*1.12,h);ctx.restore();
+}
+// Preserve the original painted face and body. Only warp the raised right arm (viewer left).
+let boazWaveCanvas=null,boazWaveFrame=-1;
+function wavingBoaz(t){
+ const im=backBoazArt,sw=im.naturalWidth,sh=im.naturalHeight;
+ const wave=lowMotion?0:Math.sin(t*1.85)*.80+Math.sin(t*2.8+.6)*.20;
+ const frame=Math.round(wave*16);
+ const pad=Math.ceil(sw*.06);
+ if(!boazWaveCanvas||boazWaveCanvas.width!==sw+pad*2||boazWaveCanvas.height!==sh){boazWaveCanvas=layer(sw+pad*2,sh);boazWaveFrame=-99}
+ if(boazWaveFrame===frame)return boazWaveCanvas;
+ boazWaveFrame=frame;
+ const g=boazWaveCanvas.getContext('2d');g.clearRect(0,0,boazWaveCanvas.width,sh);
+ const shoulder=Math.round(sh*.40),step=Math.max(2,Math.round(sh/90));
+ // Horizontal mesh strips share an anchored seam; displacement fades to zero at the shoulder.
+ for(let y=0;y<shoulder;y+=step){
+  const h=Math.min(step,shoulder-y),v=(y+h*.5)/sh;
+  const edge=Math.round(sw*(.30+.035*smooth(.20,.37,v)));
+  const shift=sw*.046*(frame/16)*Math.pow(1-smooth(.07,.40,v),1.15);
+  g.drawImage(im,0,y,edge,h,pad+shift,y,edge-shift,h);
+  g.drawImage(im,edge,y,sw-edge,h,pad+edge,y,sw-edge,h);
+ }
+ g.drawImage(im,0,shoulder,sw,sh-shoulder,pad,shoulder,sw,sh-shoulder);
+ return boazWaveCanvas;
 }
 function drawFinalPair(t,alpha){
  if(!backReady()||alpha<=0)return;
  const travel=clamp((elapsed-COVER_AT+outroTime)/(END-COVER_AT+OUTRO_BLEND_AT));
  const unit=Math.min(W*.95,H*.8),pw=Math.min(W*.94,H*.73)*(1+travel*.035),ph=pw*backPairArt.naturalHeight/backPairArt.naturalWidth;
- const drift=lowMotion?0:Math.sin(t*1.15)*.34;
+ const drift=lowMotion?0:Math.sin(t*.95)*Math.min(1,H*.0012);
  ctx.save();ctx.setTransform(D,0,0,D,0,0);ctx.globalAlpha=alpha;ctx.drawImage(backPairArt,W*.5+unit*.05-pw*.5,H-ph+2+drift,pw,ph);ctx.restore();
 }
 function backArtAlpha(){return backReady()?smooth(COVER_AT-1,COVER_AT+4,elapsed):0}
