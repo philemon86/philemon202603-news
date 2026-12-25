@@ -304,6 +304,54 @@
         }
         .hero-axis::before { content:""; width: 52px; height: 1px; background: currentColor; opacity:.55; }
 
+        /* Production interview */
+        .interview-section { padding: clamp(1.5rem, 5vw, 4rem) 0 0; }
+        .interview-card {
+            width:min(100%, 980px);
+            margin-inline:auto;
+            display:grid;
+            grid-template-columns:minmax(0, 1fr) auto;
+            align-items:center;
+            gap:clamp(1.25rem, 3vw, 3rem);
+            padding:clamp(1.5rem, 4vw, 3rem);
+            border:1px solid rgba(255,255,255,.78);
+            border-radius:var(--radius);
+            background:linear-gradient(135deg, rgba(255,255,255,.82), rgba(255,255,255,.48));
+            box-shadow:0 18px 44px rgba(35,43,47,.055);
+        }
+        .interview-card h2 {
+            margin:.55rem 0 .6rem;
+            font-size:clamp(1.45rem, 2.8vw, 2.2rem);
+            font-weight:400;
+            letter-spacing:.055em;
+            line-height:1.45;
+        }
+        .interview-card p:not(.section-kicker) { margin:0; color:var(--text-muted); }
+        .interview-link {
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            gap:.65rem;
+            min-height:52px;
+            padding:.85rem 1.4rem;
+            border:1px solid #293438;
+            border-radius:999px;
+            color:#fff;
+            background:#293438;
+            font-size:.95rem;
+            font-weight:650;
+            line-height:1.4;
+            text-align:center;
+            text-decoration:none;
+        }
+        .interview-link:hover { background:#465256; }
+        .interview-link:focus-visible { outline:3px solid #293438; outline-offset:4px; }
+        .interview-link svg { width:27px; height:20px; flex:none; }
+        @media (max-width:700px) {
+            .interview-card { grid-template-columns:1fr; }
+            .interview-link { justify-self:stretch; }
+        }
+
         /* Evolution */
         .miracle-evolution { padding: clamp(6rem, 10vw, 10rem) 0; }
         .section-heading {
@@ -2931,6 +2979,22 @@
     </header>
 
     <main>
+        <section class="interview-section" data-bg="#f0f2f5" aria-labelledby="interview-title">
+            <div class="site-grid">
+                <div class="interview-card">
+                    <div>
+                        <p class="section-kicker">百周年見證集・製作紀實</p>
+                        <h2 id="interview-title">製作歷程訪談完整版</h2>
+                        <p>從三十年的蒙恩見證，到全套四冊的編輯與出版，聽聽這套見證集背後的故事。</p>
+                    </div>
+                    <a class="interview-link" href="https://youtu.be/7xYRXRWQQ0w?si=jcRbT0qAgT3Fx7Dt" target="_blank" rel="noopener noreferrer" aria-label="前往 YouTube 觀看製作歷程訪談完整版（另開視窗）">
+                        <svg viewBox="0 0 28 20" aria-hidden="true" focusable="false"><rect width="28" height="20" rx="6" fill="#d92222"/><path d="M11 5.5 19 10l-8 4.5z" fill="#fff"/></svg>
+                        前往 YouTube 觀看 ↗
+                    </a>
+                </div>
+            </div>
+        </section>
+
         <section class="miracle-evolution" data-bg="#f0f2f5">
             <div class="site-grid">
                 <div class="section-heading" data-reveal>
