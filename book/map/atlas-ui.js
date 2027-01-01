@@ -61,7 +61,7 @@ function installAxes(){
  const titles=Object.fromEntries(Object.entries(k).map(([q,v])=>[q,[v.name,v.button.querySelector('strong').innerHTML]]));
  const poles=it('.pole'), labels=poles.map(p=>p.lastChild.textContent);
  const help=i('how'),oldHelp=help.textContent;
- const names={TL:'早期高價',TR:'近期高價',BL:'早期平價',BR:'近期平價'};
+ const positions={TL:'左上',TR:'右上',BL:'左下',BR:'右下'};
  const yearStart=1967, yearEnd=2026;
  const scale=(v,lo,mid,hi)=>T(50+50*(v-mid)/(v<mid?mid-lo:hi-mid),0,100);
  const index=new Map(inventory.map(p=>[p.code,p]));
@@ -89,21 +89,21 @@ function installAxes(){
    }
    for(const q of Object.keys(k)){
      const v=k[q];v.books=M.filter(e=>e.q===q);
-     v.name=on?names[q]:titles[q][0];
-     v.button.querySelector('strong').innerHTML=on?names[q]:titles[q][1];
-     v.button.querySelector('small').textContent=v.books.length;
-     v.button.setAttribute('aria-label','放大'+v.name+'，'+v.books.length+' 本');
+     v.name=on?'':titles[q][0];v.button.classList.toggle('axisOnly',on);
+     v.button.querySelector('strong').innerHTML=on?'':titles[q][1];
+     v.button.querySelector('small').textContent=on?'':v.books.length;
+     v.button.setAttribute('aria-label','放大'+(on?positions[q]+'象限':v.name)+'，'+v.books.length+' 本');
      for(const e of v.books){
        if(!e.geo)continue;
        const neighbors=v.books.filter(a=>a.geo&&Math.abs(a.geo.x-e.geo.x)<8&&Math.abs(a.geo.y-e.geo.y)<9).length;
        e.density=T(1.85/Math.pow(neighbors,.38),.52,1.65)
      }
    }
-   poles.forEach((p,j)=>p.lastChild.textContent=on?['$1,000','$100','1967 年','2026 年'][j]:labels[j]);
+   poles.forEach((p,j)=>p.lastChild.textContent=on?['價位 $1,000','$100','1967 年','出版年 2026 年'][j]:labels[j]);
    ticks.forEach(t=>t.hidden=!on);
-   help.textContent=on?'往右是較新的出版年，往上是較高的價格。十字交點為 2010 年、300 元。兩側刻度分段計算，超出範圍的書放在邊界。套書依首冊定位，點選書封看各冊資料。':oldHelp;
+   help.textContent=on?'往右是較新的出版年，往上是較高的價位。十字交點為 2010 年、300 元。兩側刻度分段計算，超出範圍的書放在邊界。套書依首冊定位，點選書封看各冊資料。':oldHelp;
    i('faith').setAttribute('aria-pressed',!on);i('cost').setAttribute('aria-pressed',on);
-   i('atlas').setAttribute('aria-label',on?'出版年與價格四象限':'信仰閱讀四象限');
+   i('atlas').setAttribute('aria-label',on?'出版年與價位四象限':'信仰閱讀四象限');
    B()
  }
  i('cost').onclick=()=>swap(true);i('faith').onclick=()=>swap(false)
