@@ -11,6 +11,8 @@ const catalogReady = Promise.all([
   readCatalogFile("products.json"),
   readCatalogFile("editorial.json").catch(()=>({}))
 ]).then(([catalog,edits])=>{
+  const excluded=new Set(['C263','C202','C219','C179','0']);
+  catalog.products=catalog.products.filter(p=>!excluded.has(String(p.code))&&!/小不點去聚會|活讀以賽亞書|c223c235c236/i.test(p.title+' '+p.url)&&!(p.title.includes('順道信箱釋疑4')&&p.title.includes('買一送一')));
   const known=new Map(data.flatMap(b=>b.codes.map(code=>[code,b])));
   for(const p of catalog.products){
     const c=p.code, b=known.get(c), e=edits?.[c]||{};
