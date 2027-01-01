@@ -432,7 +432,12 @@
         top: 90px;
       }
     }
-  </style>
+  
+.modes{display:flex;align-items:center;gap:12px;padding:8px 4%;font-size:14px;color:#19554d;flex-wrap:wrap}
+.modes a{background:#19554d;color:white;text-decoration:none;border-radius:24px;padding:8px 14px}
+.modes select{margin-left:auto;max-width:42%;padding:7px;border:1px solid #acc2bc;border-radius:8px;background:white;color:inherit}
+@media(max-width:520px){.modes{font-size:13px;gap:6px}.modes select{width:29%}.modes a{padding:7px}}
+</style>
 <script defer src="/assets/js/ga4-unified.js?v=20261112" data-legacy-ga="0" data-legacy-purchase="0" data-embedded="0"></script>
 </head>
 <body>
@@ -444,6 +449,7 @@
         <a href="https://www.pbooks.com.tw/collections/%E8%85%93%E5%88%A9%E9%96%80%E6%9C%AC%E7%89%88%E6%9B%B8" target="_blank" rel="noopener">書房網站</a>
       </nav>
     </div>
+    <div class="modes"><strong>快速找書</strong><a href="./map/">信仰閱讀地圖 ↗</a><select id="topic" aria-label="書籍分類"><option value="">全部分類</option></select></div>
     <div class="toolbar">
       <div class="search-wrapper">
         <input type="search" id="searchInput" class="search-input" placeholder="搜尋書名、作者、ISBN、C 編號" />
@@ -481,6 +487,7 @@
     <div class="detail-content" id="detailContent"></div>
   </section>
 
+  <script src="./catalog.js"></script>
   <script>
     const state = { products: [], query: "", priceIndex: 0, yearValue: 0, allYearValue: 0, priceOptions: [] };
     const grid = document.getElementById("bookGrid");
@@ -519,14 +526,14 @@
     }
 
     function formatYearValue(value) {
-      return value === state.allYearValue ? "ALL" : String(value);
+      return value === state.allYearValue ? "全部" : String(value);
     }
 
     function searchableText(book) {
       return [
         book.code,
         book.title,
-        book.title_clean,
+        book.title_clean, book.displayTitle, book.category, book.alias,
         book.author,
         book.year,
         book.publication_date,
@@ -573,7 +580,7 @@
       state.priceOptions = prices;
       state.priceIndex = 0;
       state.allYearValue = maxYear + 1;
-      state.yearValue = maxYear;
+      state.yearValue = state.allYearValue;
       
       priceRange.min = "0";
       priceRange.max = String(prices.length);
@@ -583,7 +590,7 @@
 
       yearRange.min = String(minYear);
       yearRange.max = String(state.allYearValue);
-      yearRange.value = String(maxYear);
+      yearRange.value = String(state.allYearValue);
       yearDisplay.textContent = formatYearValue(state.yearValue);
       updateRangeProgress(yearRange); 
       
@@ -594,6 +601,7 @@
     function filteredBooks() {
       const query = state.query.trim().toLowerCase();
       return state.products.filter((book) => {
+        if (topic.value && topic.value !== book.category) return false;
         if (query && !searchableText(book).includes(query)) return false;
         if (state.priceOptions.length) {
           const selected = state.priceIndex > 0 ? state.priceOptions[state.priceIndex - 1] : "";
@@ -622,6 +630,7 @@
             <span class="book-code">${escapeHtml(book.code)}</span>
             <h2 class="book-title">${escapeHtml(book.displayTitle)}</h2>
             <div class="book-tags">
+              ${book.category ? `<span class="tag">${escapeHtml(book.category)}</span>` : ""}
               ${book.author ? `<span class="tag">${escapeHtml(book.author)}</span>` : ""}
               ${book.year ? `<span class="tag">${escapeHtml(book.year)}</span>` : ""}
             </div>
@@ -696,10 +705,14 @@
       if (event.key === "Escape" && detailView.classList.contains("active")) closeDetail();
     });
 
-    fetch(`./products.json?ts=${Date.now()}`, { cache: "no-store" })
-      .then((response) => response.json())
+    const topic=document.getElementById("topic");
+    topic.onchange=renderGrid;
+    catalogReady
       .then((data) => {
-        state.products = normalizeProducts(data.products || []);
+        const review=new URLSearchParams(location.search).has("review");
+        if(review) document.querySelector(".modes strong").textContent="待確認書目";
+        state.products = normalizeProducts(review ? data.products.filter(p=>p.pending) : data.products);
+        for(const name of [...new Set(state.products.map(b=>b.category).filter(Boolean))].sort()) topic.add(new Option(name,name));
         setupControls(data);
         renderGrid();
       })
