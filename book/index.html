@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fcfdfe">
-  <script src="./catalog.js?v=axes1"></script>
+  <script src="./catalog.js?v=axes3"></script>
   <link rel="canonical" href="https://www.philemon.com.tw/book/">
   <title>腓利門信仰閱讀地圖</title>
   <meta name="description" content="四個閱讀入口。從書封找到適合自己的下一本。">
@@ -26,21 +26,6 @@
 #matches{position:absolute;top:100%;right:2%;width:min(96%,420px);max-height:65dvh;overflow:auto;background:white;box-shadow:0 15px 35px #1234;border-radius:14px;padding:10px}
 #matches button,#list button{display:block;width:100%;padding:12px 8px;border-bottom:1px solid #e0e9e6;text-align:left;font:500 15px/1.5 system-ui;color:#173d39}
 #matches button:hover,#list button:hover{background:#eaf5ef}
-#market{position:absolute;inset:0;z-index:15;background:#f6f9f6;overflow:auto;padding:clamp(10px,2vw,26px);color:#193f3d}
-#main{position:relative}
-#market:not([hidden]){display:grid;grid-template-columns:1fr min(30%,360px);gap:18px}
-#plot{display:grid;grid-template-columns:78px repeat(6,1fr);grid-template-rows:repeat(6,1fr) 40px;align-items:stretch;min-height:350px;height:calc(100% - 65px);gap:3px}
-#plot>*{display:grid;place-items:center;font:600 13px system-ui;border-radius:7px}
-#plot button{background:color-mix(in srgb,#17665d var(--tone),white);font:bold 18px system-ui;color:#153d39}
-#plot button.active,#plot button:hover{outline:2px solid #ce7729;outline-offset:-2px}
-#plot button.dark{color:white}
-#plot i{background:#e8eeeb}
-#market h2,#market h3{font:700 17px system-ui;margin:5px 0}
-#market small{font-size:13px}
-#resultsBox{background:white;overflow:auto;padding:12px;border-radius:16px}
-#list img{width:36px;height:50px;object-fit:contain;float:left;margin-right:10px}
-#list button{min-height:76px}
-#list small{display:block;color:#52726d}
 .readingNote{font:500 15px/1.75 system-ui;color:#245950;margin:10px 0}
 #bookScroll .intro{font:400 15px/1.85 system-ui;white-space:pre-line;padding:0 5% 20px}
 #bookScroll .intro summary{font-weight:bold;cursor:pointer}
@@ -48,16 +33,12 @@
 .mast .menu{width:100%;gap:5px;flex-wrap:nowrap;justify-content:space-between}
 .switch button,#quick{font-size:13px;padding:8px 9px}
 #quick{flex:1;width:0}
-#market:not([hidden]){display:block}
-#plot{grid-template-columns:60px repeat(6,1fr);height:45dvh;min-height:265px;grid-template-rows:repeat(6,1fr) 36px}
-#plot>*{font-size:11px;text-align:center}
-#plot button{font-size:15px}
-#resultsBox{margin-top:10px}
-}
-#market>div>button{border:1px solid #91b4ab;border-radius:18px;color:#245950;padding:4px 10px;margin:4px 5px 5px 0;font-size:12px}
-#market small{display:block}
-#plot{height:calc(100% - 94px)}
-@media(max-width:760px){#plot{height:42dvh}}
+ }
+.tick{position:absolute;font:600 11px system-ui;color:#235455;background:#ffffffdb;border-radius:4px;padding:1px 3px;pointer-events:none;z-index:3}
+.tick.x{top:calc(var(--y) + 3px);transform:translateX(-50%)}
+.tick.y{left:calc(var(--x) + 3px);transform:translateY(-50%)}
+.tick.x.mid{margin-top:18px}.tick.y.mid{margin-left:18px}
+@media(max-width:620px){.tick{font-size:10px}.tick.x:not(.mid){display:none}}
 #unplaced button{padding:10px;margin:10px;background:#eaf5ef;border-radius:10px}
 </style>
 </head>
@@ -165,11 +146,7 @@
       <div id="shelf"></div>
       <div id="empty" hidden>找不到這本書，換個關鍵字試試。</div>
     </section>
-  <section id="market" hidden>
-<div><h2>價格（元）↑　出版年 →</h2><small>格內數字為書目筆數，點選格子查看書單。</small><div id="plot"></div></div>
-<aside id="resultsBox"><h3 id="rangeTitle"></h3><div id="list"></div></aside>
-</section>
-</main><dialog id="unplaced" style="padding:24px;max-width:min(90vw,540px)"></dialog>
+  </main><dialog id="unplaced" style="padding:24px;max-width:min(90vw,540px)"></dialog>
 
   <dialog id="detail" aria-labelledby="detailTitle">
     <div id="handle">
@@ -197,10 +174,11 @@
   <noscript>請啟用 JavaScript 來瀏覽地圖及書架。</noscript>
   <script>
     window.inventory=[];catalogReady.catch(console.error).then(catalog=>{
-      window.inventory=catalog?.products||[];
+      window.inventory=(catalog?.products||[]).filter(p=>p.code!=='12001');
+      inventory.push({code:'12001',title:'基督徒的信仰生活指南',year:'2024',price:180,special:true,author:'教牧處',isbn:'9786269793624',alias:'信徒信仰生活手冊 新受洗者 新信徒手冊'});
       document.getElementById("total").textContent=data.length+" 本";
       const script=document.createElement("script");
-      script.src="./map/atlas-ui.js?v=axes1";
+      script.src="./map/atlas-ui.js?v=axes3";
       document.head.append(script);
     });
   </script>
