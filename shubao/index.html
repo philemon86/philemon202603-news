@@ -1,19 +1,40 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
+  <meta name="referrer" content="no-referrer">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>腓利門書房｜書報組研習報名確認</title>
+  <title>腓利門書房｜書報組研習報到</title>
   <meta http-equiv="refresh" content="5; url=https://script.google.com/macros/s/AKfycbyUGLnuB3XLTxCjBAWCnD-ThwyBh5b7cf8UfrR4e_l79Zfnh7pE-a70RlZfDBsb2Dcj/exec">
   <script>
-    window.location.replace("https://script.google.com/macros/s/AKfycbyUGLnuB3XLTxCjBAWCnD-ThwyBh5b7cf8UfrR4e_l79Zfnh7pE-a70RlZfDBsb2Dcj/exec");
+    (async () => {
+      const target = new URL('https://script.google.com/macros/s/AKfycbyUGLnuB3XLTxCjBAWCnD-ThwyBh5b7cf8UfrR4e_l79Zfnh7pE-a70RlZfDBsb2Dcj/exec');
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 1800);
+      try {
+        const response = await fetch('/pos/api/me', {
+          credentials:'same-origin', cache:'no-store', redirect:'error',
+          signal:controller.signal, headers:{Accept:'application/json'}
+        });
+        if (response.ok) {
+          const result = await response.json();
+          const me = result.me || result;
+          const mail = [me.email, me.gmail, me.googleEmail, me.loginEmail, me.user?.email]
+            .find(v => typeof v === 'string' && v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
+          if (mail) target.hash = new URLSearchParams({posMail:mail}).toString();
+        }
+      } catch {} finally {
+        clearTimeout(timeout);
+        window.location.replace(target.href);
+      }
+    })();
   </script>
 </head>
 <body>
   <main>
-    <h1>書報組研習報名確認</h1>
-    <p>正在開啟報名確認系統。</p>
-    <p><a href="https://script.google.com/macros/s/AKfycbyUGLnuB3XLTxCjBAWCnD-ThwyBh5b7cf8UfrR4e_l79Zfnh7pE-a70RlZfDBsb2Dcj/exec">前往報名確認系統</a></p>
+    <h1>書報組研習報到</h1>
+    <p>正在開啟報到系統。</p>
+    <p><a href="https://script.google.com/macros/s/AKfycbyUGLnuB3XLTxCjBAWCnD-ThwyBh5b7cf8UfrR4e_l79Zfnh7pE-a70RlZfDBsb2Dcj/exec">前往報到系統</a></p>
   </main>
 </body>
 </html>
