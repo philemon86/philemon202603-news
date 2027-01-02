@@ -81,16 +81,15 @@ function installAxes(){
  }
  let current='faith';
  const views={
- age:[['深入','入門','年輕','熟齡'],'適讀年齡推估 · 依分齡書單、內容與購書關聯推估'],
- trend:[['升溫','降溫','累積銷量低','累積銷量高'],'2024–26 對比 2021–23 · 年份或基期不足時置中'],
- readers:[['買家多','買家少','首次購書','回購讀者'],'個人網購 · 首日購買與後續購買，樣本不足時置中']
+ age:[['深入','入門','年輕','熟齡']],
+ trend:[['升溫','降溫','累積銷量低','累積銷量高']],
+ readers:[['買家多','買家少','首次購書','回購讀者']]
  };
  for(const e of M)e.priceGeo=e.geo;
  function swap(id){
    const on=id!=='faith',v=views[id];
    if(current===id)return;
    current=id;
-   const note=i('contextNote');note.hidden=!v;note.textContent=v?v[1]+' · C301 為預測':'';
    for(const btn of it('.switch button'))btn.setAttribute('aria-pressed',btn.id===id);
    for(const e of M){
     e.geo=e.priceGeo;
@@ -122,7 +121,7 @@ function installAxes(){
    }
    poles.forEach((p,j)=>p.lastChild.textContent=v?v[0][j]:on?['價位 $1,000','$100','1967 年','出版年 2026 年'][j]:labels[j]);
    ticks.forEach(t=>t.hidden=id!=="cost");
-   help.textContent=v?v[1]:on?'往右是較新的出版年，往上是較高的價位。十字交點為 2010 年、300 元。兩側刻度分段計算，超出範圍的書放在邊界。套書依首冊定位，點選書封看各冊資料。':oldHelp;
+   help.textContent=v?i(id).textContent:on?'往右是較新的出版年，往上是較高的價位。十字交點為 2010 年、300 元。兩側刻度分段計算，超出範圍的書放在邊界。套書依首冊定位，點選書封看各冊資料。':oldHelp;
    
    i('atlas').setAttribute('aria-label',v?i(id).textContent:on?'出版年與價位四象限':'信仰閱讀四象限');
    B()
