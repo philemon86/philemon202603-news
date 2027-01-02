@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fcfdfe">
-  <script src="./catalog.js?v=axes5"></script>
+  <script src="./catalog.js?v=axes6"></script>
   <link rel="canonical" href="https://www.philemon.com.tw/book/">
   <title>腓利門信仰閱讀地圖</title>
   <meta name="description" content="四個閱讀入口。從書封找到適合自己的下一本。">
@@ -41,7 +41,23 @@
 @media(max-width:620px){.tick{font-size:10px}.tick.x:not(.mid){display:none}}
 #unplaced button{padding:10px;margin:10px;background:#eaf5ef;border-radius:10px}
 </style>
-<style>.corner.axisOnly strong,.corner.axisOnly small{display:none!important}.corner.axisOnly svg{display:block!important;opacity:.65}.corner.axisOnly{min-width:42px;justify-content:center}</style></head>
+<style>.corner.axisOnly strong,.corner.axisOnly small{display:none!important}.corner.axisOnly svg{display:block!important;opacity:.65}.corner.axisOnly{min-width:42px;justify-content:center}</style><script src="./signals.js?v=1"></script>
+<style>
+.switch button{padding:8px 11px}
+#contextNote{font:12px/1.4 system-ui;color:#375b56;text-align:center;padding:4px 5px;background:#f1f6f4}
+@media(max-width:1050px){
+.mast .menu{width:100%;flex-wrap:nowrap}
+.switch{flex:1}.switch button{flex:1;padding:7px 3px;font-size:13px}
+}
+@media(max-width:700px){
+.mast .menu{position:static}.mast{padding:6px 2%!important}
+.mast #quick{position:absolute;right:3%;top:6px;width:36%;height:31px}
+.mast .identity{min-height:32px;max-width:61%}
+.mast .identity h1{font-size:15px!important}
+.switch button{font-size:clamp(10px,3.2vw,13px);padding:7px 1px}
+#contextNote{font-size:11px}
+}
+</style></head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.25" cy="10.25" r="7"/><path d="m15.5 15.5 5.3 5.3"/></symbol>
@@ -66,7 +82,7 @@
       <span id="total">169 本</span>
     </div>
     <nav class="menu" aria-label="找書工具">
-      <div class="switch" aria-label="切換座標"><button id="faith" aria-pressed="true">信仰象限</button><button id="cost" aria-pressed="false">出版年 × 價位</button></div>
+      <div class="switch" aria-label="切換座標"><button id="faith" aria-pressed="true">信仰象限</button><button id="age" aria-pressed="false">年齡偏好</button><button id="trend" aria-pressed="false">經典趨勢</button><button id="readers" aria-pressed="false">讀者選擇</button><button id="cost" aria-pressed="false">出版年×價位</button></div>
 <input id="quick" type="search" autocomplete="off" placeholder="書號或書名" aria-label="輸入書號或書名"><div id="matches" hidden></div>
 <div id="searchTools">
         <button id="openSearch" class="action" aria-label="找書" aria-expanded="false" aria-controls="searchBox">
@@ -93,7 +109,7 @@
       </div>
       <button id="mode" class="action" aria-label="書架"><svg><use href="#i-stack"/></svg><span>書架</span></button>
     </nav>
-  </header>
+  </header><div id="contextNote" hidden></div>
 
   <main id="main" aria-label="信仰閱讀地圖">
     <section id="atlas" aria-label="四象限書目" aria-describedby="how">
@@ -178,7 +194,7 @@
       inventory.push({code:'12001',title:'基督徒的信仰生活指南',year:'2024',price:180,special:true,author:'教牧處',isbn:'9786269793624',alias:'信徒信仰生活手冊 新受洗者 新信徒手冊'});
       document.getElementById("total").textContent=data.length+" 本";
       const script=document.createElement("script");
-      script.src="./map/atlas-ui.js?v=axes5";
+      script.src="./map/atlas-ui.js?v=axes6";
       document.head.append(script);
     });
   </script>
