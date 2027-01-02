@@ -272,11 +272,45 @@ def fetch_product(slug):
     return parse_product_page(slug, response.text, url)
 
 
+# Verified print-edition corrections; apply only to the previously observed wrong value.
+# This prevents stale storefront responses from undoing catalog maintenance, while
+# leaving future different ISBNs/editions and all other metadata untouched.
+VERIFIED_ISBN_CORRECTIONS = {
+    "C283": ("9786269593699", "9786269793662"),
+    "C281": ("9789860664461", "9786269793617"),
+    "C259": ("9789867893987", "9789869655781"),
+    "C253": ("9879869655705", "9789869655705"),
+    "C251": ("9789867893833", "9789867893987"),
+    "C245": ("978967893925", "9789867893925"),
+    "C238": ("9789867893680", "9789867893819"),
+    "C197": ("97898678934369", "9789867893369"),
+    "C170": ("9789579214285", "9789579214292"),
+    "C106": ("9789867893871", "9789867893970"),
+}
+
+
+def apply_verified_isbn_corrections(product):
+    code = product.get("code")
+    correction = VERIFIED_ISBN_CORRECTIONS.get(code)
+    if not correction:
+        return product
+    old, new = correction
+    if product.get("isbn") == old:
+        product["isbn"] = new
+    brief = product.get("brief")
+    if isinstance(brief, str):
+        brief = re.sub(r"(?m)^ISBN：\s*" + re.escape(old) + r"[ \t]*$", "ISBN：" + new, brief)
+        if code == "C238":
+            brief = re.sub(r"(?m)^商品編號：\s*C226[ \t]*$", "商品編號：C238", brief)
+        product["brief"] = brief
+    return product
+
+
 def write_products(products):
     deduped = {}
     for product in products:
         if product and product.get("code") and not looks_corrupted(product):
-            deduped[product["code"]] = product
+            deduped[product["code"]] = apply_verified_isbn_corrections(product)
     ordered = sorted(deduped.values(), key=lambda item: first_code_number(item["code"]), reverse=True)
     DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
     payload = {

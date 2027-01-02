@@ -20,15 +20,16 @@ function setupViews(products,openCode){
  }
  function lookup(){
    const q=input.value.trim().normalize('NFKC').toLowerCase();
-   results.hidden=!q;if(!q)return;
+   results.hidden=!q;if(!q)return {code:q,found:[]};
    const code=/^c?\d{1,3}$/.test(q)?'c'+q.replace('c','').padStart(3,'0'):q;
    const found=rows.filter(p=>p.code.toLowerCase()===code||[p.code,p.name,p.author,p.isbn,p.alias].join(' ').toLowerCase().includes(q))
      .sort((a,b)=>Number(b.code.toLowerCase()===code)-Number(a.code.toLowerCase()===code));
    results.replaceChildren(...found.map(p=>row(p,false)));
-   if(!found.length)results.textContent='查無書目';results.scrollTop=0
+   if(!found.length)results.textContent='查無書目';results.scrollTop=0;
+   return {code,found}
  }
  input.onfocus=input.oninput=lookup;
- input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();results.querySelector('button')?.click();}if(e.key==='Escape')results.hidden=true};
+ input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const {code,found}=lookup();const exact=found.filter(p=>p.code.toLowerCase()===code);if(exact.length===1)open(exact[0]);else if(found.length===1)open(found[0]);}if(e.key==='Escape')results.hidden=true};
  document.addEventListener('pointerdown',e=>{if(!results.contains(e.target)&&e.target!==input)results.hidden=true});
  document.addEventListener('keydown',e=>{if(e.key==='/'&&!document.querySelector('dialog[open]')&&e.target!==input){e.stopImmediatePropagation();e.preventDefault();input.focus()}},true);
 
