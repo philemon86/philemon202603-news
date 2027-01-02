@@ -81,7 +81,7 @@ function installAxes(){
  }
  let current='faith';
  const views={
- age:[['深入','入門','年輕','熟齡']],
+ age:[['深入','入門','年紀輕','年紀老']],
  trend:[['升溫','降溫','累積銷量低','累積銷量高']],
  readers:[['買家多','買家少','首次購書','回購讀者']]
  };
