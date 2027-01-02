@@ -83,7 +83,7 @@ function installAxes(){
  const views={
  age:[['深入','入門','年紀輕','年紀老']],
  trend:[['升溫','降溫','累積銷量低','累積銷量高']],
- readers:[['買家多','買家少','首次購書','回購讀者']]
+ needs:[['陪伴他人','自我成長','得到安慰','解決疑惑']]
  };
  for(const e of M)e.priceGeo=e.geo;
  function swap(id){
@@ -94,11 +94,11 @@ function installAxes(){
    for(const e of M){
     e.geo=e.priceGeo;
     if(!v)continue;
-    const c=e.b.codes[0],d=window.bookSignals[c],pred=c==='C301';
+    const c=e.b.codes[0],d=window.bookSignals[c],pred=c==='C301'&&id!=='needs';
     const [x,y]=d?.[id]||[50,50];
     const text=!d?'資料不足':id==='age'?(pred?'':'推估 ')+(x<25?'19 歲以下':x<45?'20–29 歲':x<60?'30–39 歲':x<80?'40–49 歲':'50 歲以上'):
       id==='trend'?(pred?(y>50?'偏升':'偏低於基準'):d.new?'趨勢待觀察':y>50?'近期升溫':y<50?'近期降溫':'持平'):
-      d.thin&&!pred?'買家樣本不足':x>50?'回購讀者較多':x<50?'首次購書較多':'首購與回購相近';
+      (y>=50?'陪伴他人':'自我成長')+' · '+(x>=50?'解決疑惑':'得到安慰');
     e.geo={x,y,q:(y>=50?'T':'B')+(x>=50?'R':'L'),text:(pred?'新書預測 · ':'')+text};
    }
    W();K();oe(null);priceMode=on;be('');r.zoom=1;

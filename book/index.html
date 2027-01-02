@@ -41,7 +41,7 @@
 @media(max-width:620px){.tick{font-size:10px}.tick.x:not(.mid){display:none}}
 #unplaced button{padding:10px;margin:10px;background:#eaf5ef;border-radius:10px}
 </style>
-<style>.corner.axisOnly strong,.corner.axisOnly small{display:none!important}.corner.axisOnly svg{display:block!important;opacity:.65}.corner.axisOnly{min-width:42px;justify-content:center}</style><script src="./signals.js?v=1"></script>
+<style>.corner.axisOnly strong,.corner.axisOnly small{display:none!important}.corner.axisOnly svg{display:block!important;opacity:.65}.corner.axisOnly{min-width:42px;justify-content:center}</style><script src="./signals.js?v=2"></script>
 <style>
 .switch button{padding:8px 11px}
 @media(max-width:1050px){
@@ -80,7 +80,7 @@
       <span id="total">169 本</span>
     </div>
     <nav class="menu" aria-label="找書工具">
-      <div class="switch" aria-label="切換座標"><button id="faith" aria-pressed="true">信仰象限</button><button id="age" aria-pressed="false">年齡偏好</button><button id="trend" aria-pressed="false">經典趨勢</button><button id="readers" aria-pressed="false">讀者選擇</button><button id="cost" aria-pressed="false">出版年×價位</button></div>
+      <div class="switch" aria-label="切換座標"><button id="faith" aria-pressed="true">信仰象限</button><button id="age" aria-pressed="false">年齡偏好</button><button id="trend" aria-pressed="false">經典趨勢</button><button id="needs" aria-pressed="false">心靈需要</button><button id="cost" aria-pressed="false">出版年×價位</button></div>
 <input id="quick" type="search" autocomplete="off" aria-label="輸入書號或書名"><div id="matches" hidden></div>
 <div id="searchTools">
         <button id="openSearch" class="action" aria-label="找書" aria-expanded="false" aria-controls="searchBox">
@@ -192,7 +192,7 @@
       inventory.push({code:'12001',title:'基督徒的信仰生活指南',year:'2024',price:180,special:true,author:'教牧處',isbn:'9786269793624',alias:'信徒信仰生活手冊 新受洗者 新信徒手冊'});
       document.getElementById("total").textContent=data.length+" 本";
       const script=document.createElement("script");
-      script.src="./map/atlas-ui.js?v=axes8";
+      script.src="./map/atlas-ui.js?v=axes9";
       document.head.append(script);
     });
   </script>
